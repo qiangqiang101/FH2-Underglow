@@ -2941,9 +2941,16 @@ DWORD WINAPI start(LPVOID) {
     if (!game) return 0;
     g_base = reinterpret_cast<uintptr_t>(game);
 
-    if (memcmp(game + FH2_GAME_FORZACAR_KIND, FH2_GAME_FORZACAR_KIND_BYTES, sizeof FH2_GAME_FORZACAR_KIND_BYTES - 1) ||
-        memcmp(game + FH2_GAME_FORZACAR_UPDATE, FH2_GAME_FORZACAR_UPDATE_BYTES,
-               sizeof FH2_GAME_FORZACAR_UPDATE_BYTES - 1)) {
+    // Another mod (FH2 ANNA, NitroSystem, ...) may have hooked these functions before this thread got here; its
+    // hook is a jump over the first bytes, which the platform lets us share. So the bytes either are the game's or
+    // start with such a jump (the platform has already checked the game's code against its exe).
+    auto code_ok = [&](uintptr_t rva, const char* bytes, size_t n) {
+        unsigned char head[16];
+        if (n > sizeof head || !rd(g_base + rva, head, n)) return false;
+        return memcmp(head, bytes, n) == 0 || head[0] == 0xE9 || (head[0] == 0xFF && head[1] == 0x25);
+    };
+    if (!code_ok(FH2_GAME_FORZACAR_KIND, FH2_GAME_FORZACAR_KIND_BYTES, sizeof FH2_GAME_FORZACAR_KIND_BYTES - 1) ||
+        !code_ok(FH2_GAME_FORZACAR_UPDATE, FH2_GAME_FORZACAR_UPDATE_BYTES, sizeof FH2_GAME_FORZACAR_UPDATE_BYTES - 1)) {
         g_api->log(g_mod, "this isn't the FH2 build Underglow knows (ForzaCar code differs): staying off");
         return 0;
     }
