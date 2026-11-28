@@ -408,16 +408,16 @@ msgid "Primary Color"
 msgstr "Основной цвет"
 
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
-msgstr "Основной цвет подсветки. Свои цвета 1–10 задаются в fh2-mods\\Underglow.ini ([CustomColors])."
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgstr "Основной цвет для машин, которые не настроены в ANNA. Машина сохраняет цвет, выбранный там. Свои цвета 1–10 задаются в fh2-mods\\Underglow.ini ([CustomColors])."
 
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr "Дополнительный цвет"
 
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
-msgstr "Второй цвет для эффектов с 2 цветами и некоторых аудиовизуализаций."
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
+msgstr "Второй цвет для эффектов с 2 цветами и некоторых аудиовизуализаций. Для машин, не настроенных в ANNA; машина сохраняет цвет, выбранный там."
 
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
@@ -446,6 +446,14 @@ msgstr "Дополнительный цвет"
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr "Эффект подсветки"
+
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr "Яркость"
+
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr "Скорость"
 
 msgctxt "anna.parts"
 msgid "Parts"
@@ -558,3 +566,100 @@ msgstr "Неоновые огни под машиной. Комплект зад
 msgctxt "garage.leds"
 msgid "{count} LEDs."
 msgstr "Светодиодов: {count}."
+
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr "Светодиоды по бокам"
+
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Сколько огней идёт вдоль каждого борта машины. Используется только при выключенном «Нужен комплект подсветки днища» (у комплекта своё количество)."
+
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr "Светодиоды спереди"
+
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Сколько огней идёт поперёк передней части. Используется только при выключенном «Нужен комплект подсветки днища» (у комплекта своё количество)."
+
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr "Светодиоды сзади"
+
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Сколько огней идёт поперёк задней части. Используется только при выключенном «Нужен комплект подсветки днища» (у комплекта своё количество)."
+
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr "Высота"
+
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr "На какой высоте над землёй находятся огни, в метрах."
+
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr "Отступ спереди"
+
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr "Метры от фар назад до передних колёс."
+
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr "Отступ сзади"
+
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr "Метры от задних фонарей вперёд до задних колёс."
+
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr "Смещение боков"
+
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr "Метры наружу от борта машины. Отрицательное значение сдвигает борта внутрь."
+
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr "Сокращение боков"
+
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr "Метры, за которые боковые ленты не доходят до каждого колеса, чтобы не задевать арки."
+
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr "Дальность света"
+
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr "Как далеко достаёт каждый огонь."
+
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr "Мощность света"
+
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr "Насколько силён каждый огонь."
+
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr "Внутренний конус"
+
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr "Внутренний конус света, в градусах."
+
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr "Внешний конус"
+
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr "Внешний конус света, в градусах."
+

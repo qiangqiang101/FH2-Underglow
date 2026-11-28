@@ -408,16 +408,16 @@ msgid "Primary Color"
 msgstr "Color principal"
 
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
-msgstr "El color principal de los neones. Los personalizados 1 a 10 se ajustan en fh2-mods\\Underglow.ini ([CustomColors])."
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgstr "El color principal para los autos que no has configurado en ANNA. Cada auto conserva el color que eliges allí. Los personalizados 1 a 10 se ajustan en fh2-mods\\Underglow.ini ([CustomColors])."
 
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr "Color secundario"
 
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
-msgstr "El segundo color, para los efectos de 2 colores y algunos visualizadores de audio."
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
+msgstr "El segundo color, para los efectos de 2 colores y algunos visualizadores de audio. Para los autos que no has configurado en ANNA; cada auto conserva el color que eliges allí."
 
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
@@ -446,6 +446,14 @@ msgstr "Color secundario"
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr "Efecto de neón"
+
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr "Brillo"
+
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr "Velocidad"
 
 msgctxt "anna.parts"
 msgid "Parts"
@@ -558,3 +566,100 @@ msgstr "Luces de neón bajo el auto. El kit fija qué partes del auto se ilumina
 msgctxt "garage.leds"
 msgid "{count} LEDs."
 msgstr "{count} LED."
+
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr "LED en los lados"
+
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Cuántas luces recorren cada lado del auto. Solo se usa si «Exigir kit de neones» está desactivado (un kit tiene su propia cantidad)."
+
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr "LED delanteros"
+
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Cuántas luces cruzan la parte delantera. Solo se usa si «Exigir kit de neones» está desactivado (un kit tiene su propia cantidad)."
+
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr "LED traseros"
+
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Cuántas luces cruzan la parte trasera. Solo se usa si «Exigir kit de neones» está desactivado (un kit tiene su propia cantidad)."
+
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr "Altura"
+
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr "A qué altura del suelo están las luces, en metros."
+
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr "Margen delantero"
+
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr "Metros desde los faros hacia atrás hasta las ruedas delanteras."
+
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr "Margen trasero"
+
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr "Metros desde las luces traseras hacia delante hasta las ruedas traseras."
+
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr "Desplazamiento lateral"
+
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr "Metros hacia fuera desde el lateral del auto. Un valor negativo mete los lados."
+
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr "Recorte lateral"
+
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr "Metros que las tiras laterales se detienen antes de cada rueda, lejos de los pasos de rueda."
+
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr "Alcance de la luz"
+
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr "Hasta dónde llega cada luz."
+
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr "Potencia de la luz"
+
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr "Qué intensa es cada luz."
+
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr "Cono interior"
+
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr "El cono interior de la luz, en grados."
+
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr "Cono exterior"
+
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr "El cono exterior de la luz, en grados."
+

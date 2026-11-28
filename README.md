@@ -20,20 +20,25 @@ To get Underglow's menus in the game (Car > Underglow, D-pad down), install [FH2
 - **The garage**: buy an **Underglow Kit** for each car in Garage > Upgrades > Custom upgrade > **Aero and Appearance** > **Underglow Kit**. The kit sets which parts of that car can light up (see [The Underglow Kit](#the-underglow-kit)). A car on Stock has no underglow.
 - **FH2 ANNA**, Car > Lights: **Underglow On / Off**.
 - **FH2 ANNA**, Car > **Underglow**:
-  - **Primary Color** and **Secondary Color**: 18 colors and your 10 custom ones.
+  - **Primary Color** and **Secondary Color**: 18 colors and your 10 custom ones. Each car keeps the colors you choose here; the Mods page rows and the ini are for cars you haven't set up in ANNA.
   - **Effect** > All, Front, Rear, Left Side or Right Side > a group > the effect. Each part of the car can play its own effect.
+  - **Brightness** and **Speed**: 10% to 200%. Each car keeps its own; a car without one has 50%. Brightness 100% is as bright as your headlight, and speed 100% is one effect cycle a second.
   - **Parts**: switch the front, the rear and each side on or off (only the sides, say). Parts the car's Underglow Kit doesn't have are grayed out, here and under Effect. The colors and effects can still be changed.
   - A car on Stock (no Underglow Kit) has Car > Underglow, and Car > Lights > Underglow On / Off, grayed out.
-- **Pause > Settings > MODS**: Underglow (On/Off), each part On/Off, Require Underglow Kit, Primary Color and Secondary Color. There are more effects than a row there can list, so they're in ANNA.
+- **Pause > Settings > MODS**: Underglow (On/Off), each part On/Off, Require Underglow Kit, Primary Color and Secondary Color, and the shape of the strips as sliders (the `[Neon]` values in the ini: Side, Front and Rear LEDs, Height, Front and Rear Inset, Side Offset, Side Trim, Light Range, Light Power, Inner and Outer Cone). There are more effects than a row there can list, so they're in ANNA.
 - **Commands** (see [Commands](#commands)): `fh2mod Underglow effect comet`, `fh2mod Underglow effect left police`, `fh2mod Underglow part front off`.
 
 The menus are in the game's language (Brazilian Portuguese, German, French, Spanish, Mexican Spanish, Italian, Japanese, Korean, Traditional Chinese, Polish, Russian and Dutch; Czech and Hungarian show English, as the game does there), translated by the FH2 Mod Platform from 2.9.0 (English on an older one). See [Translating](#translating).
 
 The underglow stops with the game: in the pause menu and in photo mode its effects hold still.
 
+### Drivatars
+
+Some Drivatars have underglow too, in free roam and in races. The first time the game updates a Drivatar, a die is rolled (`DrivatarChance`, 50% by default). A winner gets a random Lv1 kit, a random effect (not an audio one: those are for your radio) and a random pair of colors, for as long as that Drivatar is around. Up to `DrivatarMax` of them (6 by default) are lit at once, the nearest to you and within 200 m; every LED is a game light, so lower it if the game slows down. They follow the Underglow switch: while yours is off, theirs are too. Traffic never has underglow. `fh2mod Underglow status` shows how many are lit.
+
 ### The Underglow Kit
 
-Each kit comes in three levels: **Lv1**, **Lv2** and **Lv3** have more LEDs (Lv2 1.5 times Lv1's, Lv3 twice), and each level costs 600 CR more than the one below.
+Each kit comes in three levels: **Lv1**, **Lv2** and **Lv3** have more LEDs (Lv2 1.5 times Lv1's, Lv3 twice), and each level costs 600 CR more than the one below. A kit's LEDs are fixed: Lv1 has 10 on each side, 6 at the front and 6 at the rear. The ini's `Side`, `Front` and `Rear` (and their sliders) only count while `RequireKit=0`, when every car lights every part.
 
 | Kit | Parts | Lv1 | Lv2 | Lv3 |
 |---|---|---|---|---|
@@ -56,7 +61,7 @@ Turn off **Require Underglow Kit** (Mods page, or `RequireKit=0` in the ini) to 
 
 The kit on each car you own is kept beside the game's saves, in `data\titles\1A96545B\Underglow\player-1\UnderglowGarage.json` (the `player-N` saved last), written when you fit a kit. It's outside the `saves` folder on purpose: Azimuth checks the hashes of what's in there. `garageId` is the game's id for one car you own, `carOrdinal` its model, `kit` 0 (Stock) to 7, in the table's order, and `leds` its level, 1 to 3.
 
-The same file keeps each car's own colors and effects. When you choose a color or an effect in ANNA, it's saved for the car you're driving (`color`, `color2`, `frontEffect`, `rightEffect`, `rearEffect`, `leftEffect`, numbered as in the ini). A car you haven't set up in ANNA uses the colors and effects in `Underglow.ini`, which the Mods page and the commands change.
+The same file keeps each car's own colors and effects. When you choose a color or an effect in ANNA, it's saved for the car you're driving (`color`, `color2`, `frontEffect`, `rightEffect`, `rearEffect`, `leftEffect`, numbered as in the ini), and its `brightness` and `speed` in percent. A car you haven't set up in ANNA uses the colors and effects in `Underglow.ini`, which the Mods page and the commands change, and 50% brightness and speed (a car saved before they existed has none: 50%). Brightness and Speed aren't in the ini any more; the commands set them for the car you're driving.
 
 The garage upgrade works the way NitroSystem's NOS Kit does: the kit's rows go into the game database through the platform, and the game's database queries are edited in memory. Nothing of the game changes on disk. Buying a kit goes through the game's own shop, so the save records it in its list of bought parts (part type 48). Those entries stay in the save if you uninstall Underglow. Back up your saves first.
 
@@ -85,7 +90,6 @@ Settings are kept in `fh2-mods\Underglow.ini`, and saving it while the game runs
 Neon=1
 Color=0              ; the primary color: its place in the menu (0 Cyan ... 17 Lavender, 18-27 Custom 1-10)
 Color2=3             ; the secondary color, the same way
-Brightness=0.25      ; 1 = as bright as your headlight
 FrontEffect=2        ; an effect's number (see Effects); 2 Rainbow Wave by default
 RightEffect=2
 RearEffect=2
@@ -94,8 +98,9 @@ FrontOn=1            ; each part on (1) or off (0)
 RightOn=1
 RearOn=1
 LeftOn=1
-Speed=0.3            ; effect cycles a second
 RequireKit=1         ; 1: a car lights only the parts of its Underglow Kit; 0: every car lights every part
+DrivatarChance=50    ; percent of the Drivatars that have underglow (0: none)
+DrivatarMax=6        ; the most Drivatars lit at once, the nearest to you (0 to 8)
 
 [Upgrade]
 Price1=1000          ; the Underglow Kits' Lv1 prices in CR, read at startup: 1 Front, 2 Back, 3 Sides,
@@ -107,10 +112,11 @@ Price6=2000
 Price7=3000
 LevelPrice=600       ; added for each level above Lv1
 
+; These are sliders on Pause > Settings > MODS > Underglow too.
 [Neon]
-Side=10              ; lights down each side
-Front=6              ; lights across the front
-Rear=6               ; lights across the back
+Side=10              ; lights down each side (only while RequireKit=0)
+Front=6              ; lights across the front (only while RequireKit=0)
+Rear=6               ; lights across the back (only while RequireKit=0)
 Height=0.01          ; meters above the ground
 FrontInset=0.5       ; meters from the headlights back to the front wheels
 RearInset=0.7        ; meters from the tail lights forward to the rear wheels
@@ -140,8 +146,8 @@ fh2mod Underglow color Red                    # the primary color: a name, Custo
 fh2mod Underglow color2 #FF69B4               # the secondary color
 fh2mod Underglow effect [front|right|rear|left|all] <name or number>
 fh2mod Underglow part [front|right|rear|left|all] on|off
-fh2mod Underglow speed 0.5
-fh2mod Underglow brightness 0.8
+fh2mod Underglow speed 0.5                    # the car you're driving: 0.5 = 50% (cycles a second)
+fh2mod Underglow brightness 0.8               # 0.8 = 80%
 fh2mod Underglow tune SideTrim 0.8            # any of the [Neon] values, saved to the ini
 ```
 

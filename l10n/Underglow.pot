@@ -402,242 +402,422 @@ msgid "Swirl Circles"
 msgstr ""
 
 #. the front of the car, in ANNA (Car > Underglow > Parts, and Effect)
-#: src/neon_mod.cpp:683
+#: src/neon_mod.cpp:713
 msgctxt "zone.Front"
 msgid "Front"
 msgstr ""
 
 #. the car's right side, in ANNA (Car > Underglow > Parts, and Effect)
-#: src/neon_mod.cpp:685
+#: src/neon_mod.cpp:715
 msgctxt "zone.Right"
 msgid "Right Side"
 msgstr ""
 
 #. the back of the car, in ANNA (Car > Underglow > Parts, and Effect)
-#: src/neon_mod.cpp:687
+#: src/neon_mod.cpp:717
 msgctxt "zone.Rear"
 msgid "Rear"
 msgstr ""
 
 #. the car's left side, in ANNA (Car > Underglow > Parts, and Effect)
-#: src/neon_mod.cpp:689
+#: src/neon_mod.cpp:719
 msgctxt "zone.Left"
 msgid "Left Side"
 msgstr ""
 
 #. all four parts of the car at once, in ANNA (Car > Underglow > Effect)
-#: src/neon_mod.cpp:691
+#: src/neon_mod.cpp:721
 msgctxt "zone.All"
 msgid "All"
 msgstr ""
 
 #. the effects that follow the car radio's music
-#: src/neon_mod.cpp:699
+#: src/neon_mod.cpp:729
 msgctxt "group.audio"
 msgid "Audio Visualizer"
 msgstr ""
 
 #. the effects in the primary color
-#: src/neon_mod.cpp:701
+#: src/neon_mod.cpp:731
 msgctxt "group.one"
 msgid "Effects with 1 Color"
 msgstr ""
 
 #. the effects in the primary and the secondary color
-#: src/neon_mod.cpp:703
+#: src/neon_mod.cpp:733
 msgctxt "group.two"
 msgid "Effects with 2 Colors"
 msgstr ""
 
 #. the effects with colors of their own (rainbows and the like)
-#: src/neon_mod.cpp:705
+#: src/neon_mod.cpp:735
 msgctxt "group.none"
 msgid "Multicolor Effects"
 msgstr ""
 
 #. one of the ten colors the player sets in Underglow.ini; {n} is its number, 1 to 10
-#: src/neon_mod.cpp:715
+#: src/neon_mod.cpp:745
 msgctxt "color.custom"
 msgid "Custom {n}"
 msgstr ""
 
+#. Mods page slider: how many underglow lights run down each side of the car
+#: src/neon_mod.cpp:2975
+#, max-length:30
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr ""
+
+#. Mods page slider: how many underglow lights run across the front of the car
+#: src/neon_mod.cpp:2977
+#, max-length:30
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr ""
+
+#. Mods page slider: how many underglow lights run across the back of the car
+#: src/neon_mod.cpp:2979
+#, max-length:30
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr ""
+
+#. Mods page slider: how high above the ground the underglow lights are
+#: src/neon_mod.cpp:2981
+#, max-length:30
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr ""
+
+#. Mods page slider: how far back from the headlights the front strip is, to the front wheels
+#: src/neon_mod.cpp:2983
+#, max-length:30
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr ""
+
+#. Mods page slider: how far forward from the tail lights the rear strip is, to the rear wheels
+#: src/neon_mod.cpp:2985
+#, max-length:30
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr ""
+
+#. Mods page slider: how far out from the car's side the side strips are
+#: src/neon_mod.cpp:2987
+#, max-length:30
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr ""
+
+#. Mods page slider: how far the side strips stop short of each wheel
+#: src/neon_mod.cpp:2989
+#, max-length:30
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr ""
+
+#. Mods page slider: how far each underglow light reaches
+#: src/neon_mod.cpp:2991
+#, max-length:30
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr ""
+
+#. Mods page slider: how strong each underglow light is
+#: src/neon_mod.cpp:2993
+#, max-length:30
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr ""
+
+#. Mods page slider: the inner angle of each underglow light's cone
+#: src/neon_mod.cpp:2995
+#, max-length:30
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr ""
+
+#. Mods page slider: the outer angle of each underglow light's cone
+#: src/neon_mod.cpp:2997
+#, max-length:30
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr ""
+
+#. the description of the Side LEDs slider
+#: src/neon_mod.cpp:3003
+#, max-length:450
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr ""
+
+#. the description of the Front LEDs slider
+#: src/neon_mod.cpp:3006
+#, max-length:450
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr ""
+
+#. the description of the Rear LEDs slider
+#: src/neon_mod.cpp:3009
+#, max-length:450
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr ""
+
+#. the description of the Height slider
+#: src/neon_mod.cpp:3012
+#, max-length:450
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr ""
+
+#. the description of the Front Inset slider
+#: src/neon_mod.cpp:3014
+#, max-length:450
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr ""
+
+#. the description of the Rear Inset slider
+#: src/neon_mod.cpp:3017
+#, max-length:450
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr ""
+
+#. the description of the Side Offset slider
+#: src/neon_mod.cpp:3020
+#, max-length:450
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr ""
+
+#. the description of the Side Trim slider
+#: src/neon_mod.cpp:3023
+#, max-length:450
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr ""
+
+#. the description of the Light Range slider
+#: src/neon_mod.cpp:3026
+#, max-length:450
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr ""
+
+#. the description of the Light Power slider
+#: src/neon_mod.cpp:3028
+#, max-length:450
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr ""
+
+#. the description of the Inner Cone slider
+#: src/neon_mod.cpp:3030
+#, max-length:450
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr ""
+
+#. the description of the Outer Cone slider
+#: src/neon_mod.cpp:3032
+#, max-length:450
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr ""
+
 #. the switch for the front part of the underglow
-#: src/neon_mod.cpp:2565
+#: src/neon_mod.cpp:3060
 #, max-length:30
 msgctxt "row.NeonFront.label"
 msgid "Underglow: Front"
 msgstr ""
 
 #. the switch for the right side's part of the underglow
-#: src/neon_mod.cpp:2567
+#: src/neon_mod.cpp:3062
 #, max-length:30
 msgctxt "row.NeonRight.label"
 msgid "Underglow: Right Side"
 msgstr ""
 
 #. the switch for the back part of the underglow
-#: src/neon_mod.cpp:2569
+#: src/neon_mod.cpp:3064
 #, max-length:30
 msgctxt "row.NeonRear.label"
 msgid "Underglow: Rear"
 msgstr ""
 
 #. the switch for the left side's part of the underglow
-#: src/neon_mod.cpp:2571
+#: src/neon_mod.cpp:3066
 #, max-length:30
 msgctxt "row.NeonLeft.label"
 msgid "Underglow: Left Side"
 msgstr ""
 
 #. the switch for the whole underglow
-#: src/neon_mod.cpp:2581
+#: src/neon_mod.cpp:3076
 #, max-length:30
 msgctxt "row.Neon.label"
 msgid "Underglow"
 msgstr ""
 
-#: src/neon_mod.cpp:2582
+#: src/neon_mod.cpp:3077
 #, max-length:450
 msgctxt "row.Neon.description"
 msgid "Neon lights under your car. Also in ANNA: Car > Lights and Car > Underglow."
 msgstr ""
 
 #. the description of each of the four part rows (Underglow: Front, ...)
-#: src/neon_mod.cpp:2596
+#: src/neon_mod.cpp:3091
 #, max-length:450
 msgctxt "row.NeonPart.description"
 msgid "Turns this part of the underglow on or off."
 msgstr ""
 
-#: src/neon_mod.cpp:2603
+#: src/neon_mod.cpp:3098
 #, max-length:30
 msgctxt "row.RequireKit.label"
 msgid "Require Underglow Kit"
 msgstr ""
 
-#: src/neon_mod.cpp:2604
+#: src/neon_mod.cpp:3099
 #, max-length:450
 msgctxt "row.RequireKit.description"
 msgid "On: a car only lights the parts of its Underglow Kit (Garage > Upgrades > Aero and Appearance). Off: every car lights every part."
 msgstr ""
 
-#: src/neon_mod.cpp:2615
+#: src/neon_mod.cpp:3110
 #, max-length:30
 msgctxt "row.NeonColor.label"
 msgid "Primary Color"
 msgstr ""
 
-#: src/neon_mod.cpp:2616
+#: src/neon_mod.cpp:3111
 #, max-length:450
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
 msgstr ""
 
-#: src/neon_mod.cpp:2627
+#: src/neon_mod.cpp:3123
 #, max-length:30
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr ""
 
-#: src/neon_mod.cpp:2628
+#: src/neon_mod.cpp:3124
 #, max-length:450
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
 msgstr ""
 
 #. in ANNA (Car > Lights), what choosing it does, as ANNA's own switches say it ("Hazard Lights On")
-#: src/neon_mod.cpp:2640
+#: src/neon_mod.cpp:3163
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
 msgstr ""
 
 #. in ANNA (Car > Lights), what choosing it does, as ANNA's own switches say it ("Hazard Lights Off")
-#: src/neon_mod.cpp:2642
+#: src/neon_mod.cpp:3165
 msgctxt "anna.toggle.off"
 msgid "Underglow Off"
 msgstr ""
 
 #. in ANNA (Car > Underglow and Effect > a part), shown grayed out while the car has no Underglow Kit for it
-#: src/neon_mod.cpp:2645
+#: src/neon_mod.cpp:3168
 msgctxt "anna.nokit"
 msgid "No Underglow Kit"
 msgstr ""
 
 #. ANNA's list for the underglow (Car > Underglow)
-#: src/neon_mod.cpp:2654
+#: src/neon_mod.cpp:3180
 msgctxt "anna.underglow"
 msgid "Underglow"
 msgstr ""
 
 #. ANNA's list of colors for the underglow's main color (Car > Underglow)
-#: src/neon_mod.cpp:2656
+#: src/neon_mod.cpp:3182
 msgctxt "anna.color"
 msgid "Primary Color"
 msgstr ""
 
 #. ANNA's list of colors for the second color, which some effects use (Car > Underglow)
-#: src/neon_mod.cpp:2658
+#: src/neon_mod.cpp:3184
 msgctxt "anna.color2"
 msgid "Secondary Color"
 msgstr ""
 
 #. ANNA's list of the underglow's effects (Car > Underglow)
-#: src/neon_mod.cpp:2660
+#: src/neon_mod.cpp:3186
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr ""
 
+#. ANNA's list of the underglow's brightness, in percent (Car > Underglow)
+#: src/neon_mod.cpp:3188
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr ""
+
+#. ANNA's list of how fast the effects play, in percent (Car > Underglow)
+#: src/neon_mod.cpp:3190
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr ""
+
 #. ANNA's list of the parts of the underglow to switch on or off (Car > Underglow)
-#: src/neon_mod.cpp:2662
+#: src/neon_mod.cpp:3192
 msgctxt "anna.parts"
 msgid "Parts"
 msgstr ""
 
 #. in ANNA (Car > Underglow > Parts), what choosing it does: switch the front part on or off
-#: src/neon_mod.cpp:2685
+#: src/neon_mod.cpp:3215
 msgctxt "anna.part.Front.off"
 msgid "Front Off"
 msgstr ""
 
-#: src/neon_mod.cpp:2686
+#: src/neon_mod.cpp:3216
 msgctxt "anna.part.Front.on"
 msgid "Front On"
 msgstr ""
 
 #. in ANNA (Car > Underglow > Parts), what choosing it does: switch the right side's part on or off
-#: src/neon_mod.cpp:2688
+#: src/neon_mod.cpp:3218
 msgctxt "anna.part.Right.off"
 msgid "Right Side Off"
 msgstr ""
 
-#: src/neon_mod.cpp:2689
+#: src/neon_mod.cpp:3219
 msgctxt "anna.part.Right.on"
 msgid "Right Side On"
 msgstr ""
 
 #. in ANNA (Car > Underglow > Parts), what choosing it does: switch the back part on or off
-#: src/neon_mod.cpp:2691
+#: src/neon_mod.cpp:3221
 msgctxt "anna.part.Rear.off"
 msgid "Rear Off"
 msgstr ""
 
-#: src/neon_mod.cpp:2692
+#: src/neon_mod.cpp:3222
 msgctxt "anna.part.Rear.on"
 msgid "Rear On"
 msgstr ""
 
 #. in ANNA (Car > Underglow > Parts), what choosing it does: switch the left side's part on or off
-#: src/neon_mod.cpp:2694
+#: src/neon_mod.cpp:3224
 msgctxt "anna.part.Left.off"
 msgid "Left Side Off"
 msgstr ""
 
-#: src/neon_mod.cpp:2695
+#: src/neon_mod.cpp:3225
 msgctxt "anna.part.Left.on"
 msgid "Left Side On"
 msgstr ""
 
-#: src/neon_mod.cpp:2998
+#: src/neon_mod.cpp:3582
 #, max-length:450
 msgctxt "mod.description"
 msgid "Neon underglow made of the game's own lights, so it lights up the road: 61 effects (15 follow the car radio's music), 28 colors, and each part of the car on its own. Buy an Underglow Kit for a car in the garage (Upgrades > Aero and Appearance); set it up in ANNA: Car > Underglow."
@@ -756,21 +936,21 @@ msgid "Underglow all around the car."
 msgstr ""
 
 #. the garage upgrade's name, under Custom upgrade > Aero and Appearance
-#: src/ug_upgrade.h:860
+#: src/ug_upgrade.h:871
 #, max-length:40
 msgctxt "garage.kit.name"
 msgid "Underglow Kit"
 msgstr ""
 
 #. the upgrade's description in the garage
-#: src/ug_upgrade.h:862
+#: src/ug_upgrade.h:873
 #, max-length:110
 msgctxt "garage.kit.description"
 msgid "Neon lights under the car. The kit sets which parts of the car can light up; the colors and effects are in ANNA: Car > Underglow."
 msgstr ""
 
 #. after a kit's description; {count} is how many LEDs it has (6 to 64)
-#: src/ug_upgrade.h:876
+#: src/ug_upgrade.h:887
 #, max-length:110
 msgctxt "garage.leds"
 msgid "{count} LEDs."

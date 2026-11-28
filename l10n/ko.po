@@ -408,16 +408,16 @@ msgid "Primary Color"
 msgstr "기본 색상"
 
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
-msgstr "언더글로우의 기본 색상입니다. 사용자 지정 1~10은 fh2-mods\\Underglow.ini의 [CustomColors]에서 설정합니다."
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgstr "ANNA에서 설정하지 않은 차량의 기본 색상입니다. ANNA에서 고른 색은 차량마다 따로 저장됩니다. 사용자 지정 1~10은 fh2-mods\\Underglow.ini의 [CustomColors]에서 설정합니다."
 
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr "보조 색상"
 
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
-msgstr "2색 효과와 일부 오디오 비주얼라이저에 쓰이는 두 번째 색상입니다."
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
+msgstr "2색 효과와 일부 오디오 비주얼라이저에 쓰이는 두 번째 색상입니다. ANNA에서 설정하지 않은 차량에 쓰이며, ANNA에서 고른 색은 차량마다 따로 저장됩니다."
 
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
@@ -446,6 +446,14 @@ msgstr "보조 색상"
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr "네온 효과"
+
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr "밝기"
+
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr "속도"
 
 msgctxt "anna.parts"
 msgid "Parts"
@@ -558,3 +566,100 @@ msgstr "차 아래의 네온 조명입니다. 키트에 따라 켜지는 부위�
 msgctxt "garage.leds"
 msgid "{count} LEDs."
 msgstr "LED {count}개."
+
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr "측면 LED 수"
+
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "차량 양쪽 측면을 따라 배치할 조명 수입니다. '언더글로우 키트 필요'이(가) 꺼져 있을 때만 사용됩니다(키트에는 자체 개수가 있습니다)."
+
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr "전면 LED 수"
+
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "전면을 가로질러 배치할 조명 수입니다. '언더글로우 키트 필요'이(가) 꺼져 있을 때만 사용됩니다(키트에는 자체 개수가 있습니다)."
+
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr "후면 LED 수"
+
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "후면을 가로질러 배치할 조명 수입니다. '언더글로우 키트 필요'이(가) 꺼져 있을 때만 사용됩니다(키트에는 자체 개수가 있습니다)."
+
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr "높이"
+
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr "조명이 지면에서 떨어진 높이(미터)입니다."
+
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr "전방 안쪽 간격"
+
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr "헤드라이트에서 앞바퀴까지 뒤로 간 거리(미터)입니다."
+
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr "후방 안쪽 간격"
+
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr "테일라이트에서 뒷바퀴까지 앞으로 간 거리(미터)입니다."
+
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr "측면 위치"
+
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr "차량 측면에서 바깥쪽으로 나간 거리(미터)입니다. 음수이면 안쪽입니다."
+
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr "측면 줄임"
+
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr "측면 스트립이 각 바퀴 앞에서 멈추는 거리(미터)로, 휠 아치를 피합니다."
+
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr "조명 거리"
+
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr "각 조명이 닿는 거리입니다."
+
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr "조명 세기"
+
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr "각 조명의 세기입니다."
+
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr "안쪽 각도"
+
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr "조명의 안쪽 원뿔 각도(도)입니다."
+
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr "바깥쪽 각도"
+
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr "조명의 바깥쪽 원뿔 각도(도)입니다."
+

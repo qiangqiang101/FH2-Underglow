@@ -485,11 +485,13 @@ struct Config {
     float custom[kCustomCount][3] = {};     // the ini's custom colors
     char custom_name[kCustomCount][32] = {};   // their names ("" : Custom N)
     char custom_text[kCustomCount][32] = {};   // each as the ini has it, written back as it was
-    float brightness = 0.25f;
+    float brightness = 0.5f;   // 1 = as bright as the headlight. Not in the ini: each car keeps its own (ANNA)
     int effect[kZoneCount] = {kEffectWave, kEffectWave, kEffectWave, kEffectWave};   // Rainbow Wave
     bool part[kZoneCount] = {true, true, true, true};   // each part (zone) lit or not
-    float speed = 0.3f;   // effect cycles a second
+    float speed = 0.5f;   // effect cycles a second. Not in the ini either
     bool require_kit = true;   // only the parts of the car's Underglow Kit (the garage upgrade) light up
+    int drivatar_chance = 50;  // percent of the Drivatars that have underglow of their own (0: none)
+    int drivatar_max = 6;      // the most of them lit at once: the nearest to the player's car
     Shape shape;
 };
 
@@ -564,6 +566,11 @@ void scale_shape(Shape& s, int leds) {
 
 void load_config() {
     Config c;
+    {   // brightness and speed aren't in the ini: what a car without its own has (ANNA sets them when no car is known)
+        const Config now = config();
+        c.brightness = now.brightness;
+        c.speed = now.speed;
+    }
     c.neon = ini_int(L"Settings", L"Neon", 1) != 0;
     // The custom colors: [CustomColors] Color1..10 ("r g b", 0 to 1) and Name1..10. Before them (0.4 and
     // older) there was one, [Settings] CustomColor, at 9 in the list: it's Custom 1 now.
@@ -593,15 +600,19 @@ void load_config() {
     if (!had_customs && c.color2 == 9) c.color2 = kColorCount;
     if (c.color < 0 || c.color >= kColorTotal) c.color = 0;
     if (c.color2 < 0 || c.color2 >= kColorTotal) c.color2 = 3;
-    c.brightness = ini_float(L"Settings", L"Brightness", 0.25f);
     const int all = ini_int(L"Settings", L"Effect", kEffectWave);   // 0.1's one effect for the whole car
     for (int z = 0; z < kZoneCount; ++z) {
         c.effect[z] = ini_int(L"Settings", kZoneIniKeys[z], all);
         c.part[z] = ini_int(L"Settings", kPartIniKeys[z], 1) != 0;
         if (c.effect[z] < 0 || c.effect[z] >= kEffectCount) c.effect[z] = kEffectWave;
     }
-    c.speed = ini_float(L"Settings", L"Speed", 0.3f);
     c.require_kit = ini_int(L"Settings", L"RequireKit", 1) != 0;
+    c.drivatar_chance = ini_int(L"Settings", L"DrivatarChance", 50);
+    c.drivatar_max = ini_int(L"Settings", L"DrivatarMax", 6);
+    if (c.drivatar_chance < 0) c.drivatar_chance = 0;
+    if (c.drivatar_chance > 100) c.drivatar_chance = 100;
+    if (c.drivatar_max < 0) c.drivatar_max = 0;
+    if (c.drivatar_max > 8) c.drivatar_max = 8;   // kMaxDriSlots
     for (const auto& f : kShapeFields) {
         char* p = reinterpret_cast<char*>(&c.shape) + f.offset;
         wchar_t key[32];
@@ -645,17 +656,19 @@ void save_config() {
         swprintf_s(key, L"Name%d", k + 1);
         ini_write(L"CustomColors", key, c.custom_name[k]);
     }
-    snprintf(b, sizeof b, "%g", c.brightness);
-    ini_write(L"Settings", L"Brightness", b);
+    WritePrivateProfileStringW(L"Settings", L"Brightness", nullptr, g_ini);   // each car's own now (ANNA)
     WritePrivateProfileStringW(L"Settings", L"Effect", nullptr, g_ini);   // replaced by the four below
     for (int z = 0; z < kZoneCount; ++z) {
         snprintf(b, sizeof b, "%d", c.effect[z]);
         ini_write(L"Settings", kZoneIniKeys[z], b);
         ini_write(L"Settings", kPartIniKeys[z], c.part[z] ? "1" : "0");
     }
-    snprintf(b, sizeof b, "%g", c.speed);
-    ini_write(L"Settings", L"Speed", b);
+    WritePrivateProfileStringW(L"Settings", L"Speed", nullptr, g_ini);
     ini_write(L"Settings", L"RequireKit", c.require_kit ? "1" : "0");
+    snprintf(b, sizeof b, "%d", c.drivatar_chance);
+    ini_write(L"Settings", L"DrivatarChance", b);
+    snprintf(b, sizeof b, "%d", c.drivatar_max);
+    ini_write(L"Settings", L"DrivatarMax", b);
     for (const auto& f : kShapeFields) {
         const char* p = reinterpret_cast<const char*>(&c.shape) + f.offset;
         if (f.is_int) snprintf(b, sizeof b, "%d", *reinterpret_cast<const int*>(p));
@@ -669,6 +682,23 @@ void save_config() {
 
 // The effects aren't on the Mods page (more than a choice row holds): ANNA, the ini and `effect` set them.
 void publish_effects(const Config&) {}
+
+// The [Neon] values are sliders on the Mods page (rows "ShapeSide", "ShapeHeight"...): after the ini, the `tune`
+// command or a clamp changed them, the rows show them again.
+const int kShapeCount = int(sizeof kShapeFields / sizeof kShapeFields[0]);
+const char* shape_key(int i) {
+    static char keys[kShapeCount][24];
+    if (!keys[i][0]) snprintf(keys[i], sizeof keys[i], "Shape%s", kShapeFields[i].name);
+    return keys[i];
+}
+void publish_shape(const Config& c) {
+    if (!g_api || !g_api->set_slider || g_api->api_version < 5) return;
+    for (int i = 0; i < kShapeCount; ++i) {
+        const char* p = reinterpret_cast<const char*>(&c.shape) + kShapeFields[i].offset;
+        g_api->set_slider(g_mod, shape_key(i),
+                          kShapeFields[i].is_int ? float(*reinterpret_cast<const int*>(p)) : *reinterpret_cast<const float*>(p));
+    }
+}
 
 // ---- Text in the game's language -----------------------------------------------------------------------------
 // The platform translates (API 10): FH2_TR looks a text up by its key in the game's language, in l10n/*.po (built
@@ -738,6 +768,7 @@ DWORD WINAPI watch_ini(LPVOID) {
         for (int z = 0; z < kZoneCount; ++z) g_api->set_setting(g_mod, kPartSettings[z], c.part[z] ? 1 : 0);
         g_api->set_setting(g_mod, "RequireKit", c.require_kit ? 1 : 0);
         publish_effects(c);
+        publish_shape(c);
         refresh_color_choices(true);   // the custom colors' names
         g_api->log(g_mod, "Underglow.ini changed: reloaded");
     }
@@ -805,6 +836,73 @@ bool note_car(void* car) {
     return true;
 }
 
+// ---- Drivatars (kind 1) with underglow of their own ---------------------------------------------------------------
+// When the game first updates a Drivatar, a die is rolled (the ini's DrivatarChance, 50% by default). The winners get
+// a random Lv1 kit, a random effect (not an audio one: those listen to the player's radio) and a random pair of
+// colors, for as long as the game keeps updating that car. Which of them are lit is decided at the beam upload (dri_frame).
+
+float hash01(uint32_t x);
+
+const int kMaxDriCars = 64;
+struct DriCar {
+    uintptr_t car = 0, pres = 0;
+    long id = 0;                 // its Data_Car.Id
+    uint64_t seen = 0;           // when the game last updated it
+    bool lit = false;            // the die said yes
+    int kit = 1, color = 0, color2 = 3, effect = 0;
+    uint64_t retry = 0;          // not set up yet (its lights weren't there): not before this time
+};
+DriCar g_dri_cars[kMaxDriCars];
+SRWLOCK g_dri_lock = SRWLOCK_INIT;
+std::atomic<uint32_t> g_dri_rolls{0};
+
+void roll_drivatar(DriCar* e, uintptr_t car, long id, uint64_t now) {
+    const Config c = config();
+    const uint32_t seed = uint32_t(car >> 4) * 2654435761u ^ uint32_t(now) ^ (g_dri_rolls.fetch_add(1) + 1) * 0x9E3779B9u;
+    e->car = car;
+    e->id = id;
+    e->retry = 0;
+    e->lit = c.drivatar_chance > 0 && hash01(seed) * 100.0f < float(c.drivatar_chance);
+    e->kit = 1 + int(hash01(seed + 1) * float(ug::kKits - 1)) % (ug::kKits - 1);
+    e->color = int(hash01(seed + 2) * float(kColorCount)) % kColorCount;
+    e->color2 = (e->color + 1 + int(hash01(seed + 3) * float(kColorCount - 1)) % (kColorCount - 1)) % kColorCount;
+    int pool[kEffectCount], n = 0;
+    for (const GroupedEffect& g : kEffectOrder)
+        if (g.group != kGroupAudio) pool[n++] = g.effect;
+    e->effect = pool[int(hash01(seed + 4) * float(n)) % n];
+}
+
+void note_drivatar(void* car) {
+    uintptr_t c = reinterpret_cast<uintptr_t>(car);
+    int kind = -1;
+    if (!rd(c + kForzaCarKindOffset, &kind, 4) || kind != 1) return;
+    uintptr_t pres = 0;
+    if (!rdp(c + kForzaCarPresOffset, &pres)) return;
+    if (vtable_is(pres, &kDeferredPresVtable, 1) && !rdp(pres + kDeferredPresOffset, &pres)) return;
+    if (!vtable_is(pres, kCarPresVtables, 2)) return;
+    int id = 0;
+    if (!rd(c + kForzaCarIdOffset, &id, 4) || id <= 0 || id >= 100000) id = 0;
+    const uint64_t now = GetTickCount64();
+    if (!TryAcquireSRWLockExclusive(&g_dri_lock)) return;   // the next update will do
+    DriCar *e = nullptr, *spare = nullptr, *oldest = &g_dri_cars[0];
+    for (DriCar& d : g_dri_cars) {
+        if (d.car == c) e = &d;
+        else if (!d.car || now - d.seen > 3000) {
+            if (!spare) spare = &d;
+        }
+        if (d.seen < oldest->seen) oldest = &d;
+    }
+    // Not updated for a while, or another car now (the game reuses its car objects): a new Drivatar, a new die.
+    if (e && (now - e->seen > 3000 || (id && e->id != id))) roll_drivatar(e, c, id, now);
+    if (!e) {
+        e = spare ? spare : oldest;
+        roll_drivatar(e, c, id, now);
+    }
+    e->pres = pres;
+    e->seen = now;
+    ReleaseSRWLockExclusive(&g_dri_lock);
+}
+
 // ---- The Underglow Kit (ug_upgrade.h) ---------------------------------------------------------------------------
 
 std::atomic<bool> g_kit_set_up{false};   // the garage upgrade was added (an older platform: it isn't)
@@ -831,8 +929,14 @@ int kit_parts(const Config& c) {
     return ug::kKitParts[ug::kit_of(kit_level(c))];
 }
 
-// The shape's LEDs at an LED level: [Neon] Side / Front / Rear are Lv1's, Lv2 has 1.5 times, Lv3 twice. Without the
-// kit (Require Underglow Kit off) the ini's as they are.
+// The shape's LEDs at an LED level: a kit's Lv1 has kKitSide / kKitFront / kKitRear, Lv2 has 1.5 times, Lv3 twice.
+// Only without the kit (Require Underglow Kit off) are [Neon] Side / Front / Rear the LEDs, as they are.
+const int kKitSide = 10, kKitFront = 6, kKitRear = 6;
+void kit_counts(Shape& s) {
+    s.side = kKitSide;
+    s.front = kKitFront;
+    s.rear = kKitRear;
+}
 void scale_shape(Shape& s, int leds);   // below, after clamp_shape
 int led_level(const Config& c) {
     const int level = kit_level(c);
@@ -842,7 +946,10 @@ int led_level(const Config& c) {
 // has them all.
 int lights_to_make(const Config& c) {
     Shape s = c.shape;
-    if (kit_gates(c)) scale_shape(s, ug::kLedLevels);
+    if (kit_gates(c)) {
+        kit_counts(s);
+        scale_shape(s, ug::kLedLevels);
+    }
     return total_lights(s);
 }
 
@@ -866,6 +973,8 @@ ug::Style style_of(const Config& c) {
     s.v[0] = c.color;
     s.v[1] = c.color2;
     for (int z = 0; z < kZoneCount; ++z) s.v[2 + z] = c.effect[z];
+    s.v[ug::kStyleBrightness] = int(c.brightness * 100.0f + 0.5f);   // percent
+    s.v[ug::kStyleSpeed] = int(c.speed * 100.0f + 0.5f);
     return s;
 }
 
@@ -880,15 +989,18 @@ Config car_config(bool* own = nullptr) {
         if (s.v[1] >= 0 && s.v[1] < kColorTotal) c.color2 = s.v[1];
         for (int z = 0; z < kZoneCount; ++z)
             if (s.v[2 + z] >= 0 && s.v[2 + z] < kEffectCount) c.effect[z] = s.v[2 + z];
+        // Percent; a car saved before them has none, and gets the default (Config's 50%).
+        if (s.v[ug::kStyleBrightness] >= 0) c.brightness = float(s.v[ug::kStyleBrightness]) / 100.0f;
+        if (s.v[ug::kStyleSpeed] >= 0) c.speed = float(s.v[ug::kStyleSpeed]) / 100.0f;
     }
     if (own) *own = has;
     return c;
 }
 
-// From ANNA: a color (which 0 primary, 1 secondary) or an effect (zone < 0 or kZoneCount: all four; color -1 and
-// effect -1 leave those as they are) for the car being driven. False when that car isn't known yet: the caller
-// changes the ini's instead.
-bool set_car_style(int which, int color, int zone, int effect) {
+// From ANNA: a color (which 0 primary, 1 secondary), an effect (zone < 0 or kZoneCount: all four) or the brightness
+// or the speed (percent) for the car being driven; -1 leaves a value as it is. False when that car isn't known yet:
+// the caller changes the ini's (the settings in memory) instead.
+bool set_car_style(int which, int color, int zone, int effect, int brightness = -1, int speed = -1) {
     const long g = driven_garage();
     if (!g) return false;
     Config c = car_config();
@@ -896,15 +1008,35 @@ bool set_car_style(int which, int color, int zone, int effect) {
     if (effect >= 0)
         for (int z = 0; z < kZoneCount; ++z)
             if (zone < 0 || zone >= kZoneCount || z == zone) c.effect[z] = effect;
+    if (brightness >= 0) c.brightness = float(brightness) / 100.0f;
+    if (speed >= 0) c.speed = float(speed) / 100.0f;
     ug::set_style(g, g_player_car_id.load(), style_of(c));
     return true;
 }
 
+// The brightness or the speed (1 = 100%): the driven car's own, kept for that car; before the game has said which car
+// it is, what a car without its own gets (not saved).
+enum LevelValue { kLevelBrightness, kLevelSpeed };
+void set_level_value(LevelValue which, float v) {
+    if (v < 0.0f) v = 0.0f;
+    if (v > 9.99f) v = 9.99f;
+    const int percent = int(v * 100.0f + 0.5f);
+    if (set_car_style(0, -1, -1, -1, which == kLevelBrightness ? percent : -1, which == kLevelSpeed ? percent : -1))
+        return;
+    AcquireSRWLockExclusive(&g_cfg_lock);
+    (which == kLevelBrightness ? g_cfg.brightness : g_cfg.speed) = float(percent) / 100.0f;
+    ReleaseSRWLockExclusive(&g_cfg_lock);
+}
+
 void detour_car_update(void* car, float dt, float b, uint32_t flag) {
     g_orig_car_update(car, dt, b, flag);
-    if (note_car(car) && dt > 0.0f && dt < 0.25f) {
-        g_game_us.fetch_add(uint64_t(double(dt) * 1e6), std::memory_order_relaxed);
-        g_game_moved.store(GetTickCount64(), std::memory_order_relaxed);
+    if (note_car(car)) {
+        if (dt > 0.0f && dt < 0.25f) {
+            g_game_us.fetch_add(uint64_t(double(dt) * 1e6), std::memory_order_relaxed);
+            g_game_moved.store(GetTickCount64(), std::memory_order_relaxed);
+        }
+    } else {
+        note_drivatar(car);
     }
 }
 
@@ -922,9 +1054,12 @@ struct Resolved {
     PlayerLight light[kMaxPlayerLights];
 };
 
-bool resolve_player(const Kind& k, uintptr_t system, Resolved* r) {
+uintptr_t g_player_car_pres() { return g_player_pres.load(); }
+
+// The lights of the car with this presentation (the player's, or a Drivatar's).
+bool resolve_car(const Kind& k, uintptr_t system, uintptr_t pres, Resolved* r) {
     r->count = 0;
-    r->pres = g_player_pres.load();
+    r->pres = pres;
     uintptr_t context = 0, sys = 0;
     if (!r->pres || !vtable_is(r->pres, kCarPresVtables, 2) || !rdp(r->pres + kPresContext, &context) ||
         !rdp(context + kContextManager, &r->manager) || !rdp(r->manager + k.manager_slot, &sys) || sys != system ||
@@ -952,6 +1087,10 @@ bool resolve_player(const Kind& k, uintptr_t system, Resolved* r) {
         if (!dup) r->light[r->count++] = {record, type, handle, instance};
     }
     return true;
+}
+
+bool resolve_player(const Kind& k, uintptr_t system, Resolved* r) {
+    return resolve_car(k, system, g_player_car_pres(), r);
 }
 
 // What the neon needs from the player's car, refreshed at every beam upload.
@@ -988,7 +1127,9 @@ const CarSize* car_size(long ordinal) {
     return lo < sizeof kCarSizes / sizeof kCarSizes[0] && kCarSizes[lo].ordinal == ordinal ? &kCarSizes[lo] : nullptr;
 }
 
-void remember_player(const Resolved& r, uintptr_t beams) {
+// What the neon needs from a car (the player's, or a Drivatar's, whose Data_Car id is `car_id`): where its lights are
+// on it, and how big it is. `valid`: it has lights, and the tail light's preset can be read (the template).
+void make_reference(const Resolved& r, uintptr_t beams, long car_id, Reference* out) {
     Reference ref;
     ref.pres = r.pres;
     ref.manager = r.manager;
@@ -1009,7 +1150,7 @@ void remember_player(const Resolved& r, uintptr_t beams) {
         if (i == 0 || lp[2] > ref.front) ref.front = lp[2];
         if (i == 0 || lp[2] < ref.rear) ref.rear = lp[2];
     }
-    if (const CarSize* size = car_size(g_player_car_id.load())) {
+    if (const CarSize* size = car_size(car_id)) {
         if (ref.front - ref.rear < 0.6f * size->wheelbase) {   // the car's origin is taken as mid-wheelbase
             ref.front = size->wheelbase * 0.5f;
             ref.rear = -size->wheelbase * 0.5f;
@@ -1026,6 +1167,12 @@ void remember_player(const Resolved& r, uintptr_t beams) {
         ref.valid = rec && rd(rec + kRecPreset, &ref.template_preset, 4);
     }
     ref.tick = GetTickCount64();
+    *out = ref;
+}
+
+void remember_player(const Resolved& r, uintptr_t beams) {
+    Reference ref;
+    make_reference(r, beams, g_player_car_id.load(), &ref);
     AcquireSRWLockExclusive(&g_ref_lock);
     g_ref = ref;
     ReleaseSRWLockExclusive(&g_ref_lock);
@@ -1033,7 +1180,9 @@ void remember_player(const Resolved& r, uintptr_t beams) {
 
 std::atomic<bool> g_neon_build{false};   // the neon wants lights made (on the creating thread)
 SRWLOCK g_neon_lock = SRWLOCK_INIT;      // the neon is only touched by whoever holds it
-void neon_build(const Reference& ref);
+void neon_build_player(const Reference& ref);
+void dri_build(const Reference& ref);
+std::atomic<bool> g_dri_build{false};   // a Drivatar's neon wants lights made (on the creating thread)
 
 // ---- CreateLight: remember each handle's key and index --------------------------------------------------------
 
@@ -1051,14 +1200,18 @@ uint32_t* detour_create(void* mgr, uint32_t* handle, uint32_t key, uint32_t inde
         g_handle_index[h] = index;
         g_handle_manager[h] = reinterpret_cast<uintptr_t>(mgr);
     }
-    if (g_neon_build.load() && TryAcquireSRWLockExclusive(&g_neon_lock)) {
+    if ((g_neon_build.load() || g_dri_build.load()) && TryAcquireSRWLockExclusive(&g_neon_lock)) {
         static Reference ref;   // only used under g_neon_lock
         AcquireSRWLockShared(&g_ref_lock);
         ref = g_ref;
         ReleaseSRWLockShared(&g_ref_lock);
         if (ref.valid && ref.manager == reinterpret_cast<uintptr_t>(mgr)) {
-            g_neon_build.store(false);
-            neon_build(ref);
+            if (g_neon_build.load()) {   // the player's first, the Drivatars' on the next calls
+                g_neon_build.store(false);
+                neon_build_player(ref);
+            } else if (g_dri_build.exchange(false)) {
+                dri_build(ref);
+            }
         }
         ReleaseSRWLockExclusive(&g_neon_lock);
     }
@@ -1406,22 +1559,22 @@ struct Neon {
 };
 Neon g_neon;
 
-void neon_problem(const char* text) {
-    if (strcmp(g_neon.problem, text) == 0) return;
-    strncpy_s(g_neon.problem, text, _TRUNCATE);
+void neon_problem(const char* text, Neon& n = g_neon) {
+    if (strcmp(n.problem, text) == 0) return;
+    strncpy_s(n.problem, text, _TRUNCATE);
     if (g_api) g_api->log(g_mod, text);
 }
 
-void set_dirty() {
+void set_dirty(const Neon& n = g_neon) {
     const uint8_t one = 1;
-    wr(g_neon.beams + kBeamDirty, &one, 1);
+    wr(n.beams + kBeamDirty, &one, 1);
 }
 
 // One of our presets: the template's (the tail light's: wide, no headlight pattern), in the neon's shape and
 // `rgb`, always on.
-bool write_preset(const Shape& s, uint32_t preset, uint32_t template_preset, const float rgb[3]) {
-    uintptr_t ours = beam_preset(g_neon.beams, preset);
-    uintptr_t tmpl = beam_preset(g_neon.beams, template_preset);
+bool write_preset(uintptr_t beams, const Shape& s, uint32_t preset, uint32_t template_preset, const float rgb[3]) {
+    uintptr_t ours = beam_preset(beams, preset);
+    uintptr_t tmpl = beam_preset(beams, template_preset);
     uint8_t b[kBeamPresetStride], keep[8];
     if (!ours || !tmpl || !rd(tmpl, b, sizeof b) || !rd(ours + kPreUsers, keep, 8)) return false;
     const float zero[2] = {0.0f, 0.0f};
@@ -1435,72 +1588,77 @@ bool write_preset(const Shape& s, uint32_t preset, uint32_t template_preset, con
     return wr(ours + 0x10, b + 0x10, sizeof b - 0x10);   // not the pool links at +0
 }
 
-bool our_light_ok(int i) {
+bool our_light_ok(int i, const Neon& n = g_neon) {
     uint32_t beam, glow, preset = ~0u;
     uintptr_t rec;
-    return mapping_of(g_neon.manager, g_neon.handle[i], &beam, &glow) && (rec = beam_record(g_neon.beams, beam)) &&
-           rd(rec + kRecPreset, &preset, 4) && preset == g_neon.preset[i];
+    return mapping_of(n.manager, n.handle[i], &beam, &glow) && (rec = beam_record(n.beams, beam)) &&
+           rd(rec + kRecPreset, &preset, 4) && preset == n.preset[i];
 }
 
-void neon_dark() {
-    for (int i = 0; i < g_neon.count; ++i)   // the glow sprites too
-        g_orig_set_int(reinterpret_cast<void*>(g_neon.manager), g_neon.handle[i], 0.0f);
-    g_neon.lit = false;
+void neon_dark(Neon& n = g_neon) {
+    for (int i = 0; i < n.count; ++i)   // the glow sprites too
+        g_orig_set_int(reinterpret_cast<void*>(n.manager), n.handle[i], 0.0f);
+    n.lit = false;
 }
 
-void glow_off(uintptr_t glows, uint32_t handle) {
+void glow_off(uintptr_t glows, uint32_t handle, const Neon& n = g_neon) {
     uint32_t beam, glow;
-    if (glows && mapping_of(g_neon.manager, handle, &beam, &glow) && glow != ~0u)
+    if (glows && mapping_of(n.manager, handle, &beam, &glow) && glow != ~0u)
         reinterpret_cast<GlowIntensityFn>(g_base + kGlowSetIntensity)(reinterpret_cast<void*>(glows), glow, 0.0f);
 }
 
 // Creates the neon's lights, each with a preset of its own. Runs on the thread the game creates its own lights
 // on, right after one of its CreateLight calls, so it never races the game's own creating (traffic spawning).
-void neon_build(const Reference& ref) {
-    const Config c = config();
-    const int make = lights_to_make(c);
+// `ref` is the player's car (its tail light is the template for every neon light); `n` is the neon to make them in
+// (the player's, or a Drivatar's), and `make` how many it should have.
+void neon_build(Neon& n, const Reference& ref, const Config& c, int make) {
     void* mgr = reinterpret_cast<void*>(ref.manager);
-    if (g_neon.manager != ref.manager || g_neon.beams != ref.beams) return;   // neon_frame resets it first
+    if (n.manager != ref.manager || n.beams != ref.beams) return;   // neon_frame resets it first
     if (ref.template_handle >= kMaxHandles || g_handle_manager[ref.template_handle] != ref.manager) {
         neon_problem("not creating the neon yet: the car's lights were made before Underglow was watching "
-                     "(change car or fast travel once)");
+                     "(change car or fast travel once)", n);
         return;
     }
     float rgb[3];
     neon_rgb(c, rgb);
-    while (g_neon.count < make) {
-        uint32_t p = g_neon.spare;
-        g_neon.spare = ~0u;
+    while (n.count < make) {
+        uint32_t p = n.spare;
+        n.spare = ~0u;
         if (p == ~0u) {
             p = reinterpret_cast<AllocPresetFn>(g_base + kAllocBeamPreset)(
                 reinterpret_cast<void*>(ref.beams + kBeamPresetPool));
             if (p == ~0u || !beam_preset(ref.beams, p)) {
-                neon_problem("the game has no free light preset for the neon");
+                neon_problem("the game has no free light preset for the neon", n);
                 break;
             }
             const uint32_t no_users[2] = {0, 0};
             wr(beam_preset(ref.beams, p) + kPreUsers, no_users, 8);
         }
-        if (!write_preset(c.shape, p, ref.template_preset, rgb)) {
-            g_neon.spare = p;
-            neon_problem("couldn't write a neon preset");
+        if (!write_preset(ref.beams, c.shape, p, ref.template_preset, rgb)) {
+            n.spare = p;
+            neon_problem("couldn't write a neon preset", n);
             break;
         }
         uint32_t h = ~0u, beam, glow;
         g_orig_create(mgr, &h, g_handle_key[ref.template_handle], g_handle_index[ref.template_handle]);
         if (h == ~0u || !mapping_of(ref.manager, h, &beam, &glow) || beam == ~0u) {
-            g_neon.spare = p;
-            neon_problem("CreateLight gave the neon no light");
+            n.spare = p;
+            neon_problem("CreateLight gave the neon no light", n);
             break;
         }
         reinterpret_cast<AttachPresetFn>(g_base + kAttachPreset)(reinterpret_cast<void*>(ref.beams), beam, p);
-        const int i = g_neon.count++;
-        g_neon.handle[i] = h;
-        g_neon.preset[i] = p;
-        memcpy(g_neon.rgb[i], rgb, sizeof rgb);
+        const int i = n.count++;
+        n.handle[i] = h;
+        n.preset[i] = p;
+        memcpy(n.rgb[i], rgb, sizeof rgb);
     }
-    g_neon.shape_sig = fnv(&c.shape, sizeof c.shape);
-    set_dirty();
+    n.shape_sig = fnv(&c.shape, sizeof c.shape);
+    set_dirty(n);
+}
+
+void neon_build_player(const Reference& ref) {
+    const Config c = config();
+    neon_build(g_neon, ref, c, lights_to_make(c));
 }
 
 // Light i of the wheel rectangle, on the car: the front edge (front left wheel to front right), the right side
@@ -2098,6 +2256,7 @@ void neon_frame(const Reference& ref) {
     const int kit = kit_parts(c);
     for (int z = 0; z < kZoneCount; ++z) c.part[z] = c.part[z] && kit_has(kit, z);
     const int make = lights_to_make(c);
+    if (kit_gates(c)) kit_counts(c.shape);   // a kit's LEDs are its own; the ini's are for the underglow without kits
     scale_shape(c.shape, led_level(c));   // the LEDs of the kit's level (the rest stay dark)
 
     if (g_neon.manager != ref.manager || g_neon.beams != ref.beams) {   // another light manager: start over
@@ -2180,7 +2339,7 @@ void neon_frame(const Reference& ref) {
         const float intensity = level > 0.01f ? c.brightness * level : 0.0f;
         if (intensity == 0.0f && !reshape) memcpy(rgb, g_neon.rgb[i], 12);   // dark: no need to recolor it
         if (reshape) {
-            dirty |= write_preset(c.shape, g_neon.preset[i], ref.template_preset, rgb);
+            dirty |= write_preset(g_neon.beams, c.shape, g_neon.preset[i], ref.template_preset, rgb);
             memcpy(g_neon.rgb[i], rgb, 12);
         } else if (std::fabs(rgb[0] - g_neon.rgb[i][0]) + std::fabs(rgb[1] - g_neon.rgb[i][1]) +
                        std::fabs(rgb[2] - g_neon.rgb[i][2]) > 0.002f) {
@@ -2256,6 +2415,248 @@ void place_again() {
     }
 }
 
+// ---- The Drivatars' neon -------------------------------------------------------------------------------------------
+// Up to DrivatarMax of the Drivatars that won their die (note_drivatar), the nearest to the player's car, each have a
+// slot: a neon of their own, made like the player's (lights with a preset each, copied from the player's tail light)
+// and placed on that car. A slot follows whichever car it's given, so its lights are made once and reused. All of it
+// runs where the frame is handed to the renderer (the beam upload, g_neon_lock held): the cars' places are read there,
+// as place_again does, and nothing waits for the light thread.
+const int kMaxDriSlots = 8;
+const float kDriRange = 200.0f;   // meters: farther Drivatars aren't lit (their lights are rarely there)
+
+struct DriSlot {
+    Neon neon;
+    uintptr_t car = 0, pres = 0;   // the Drivatar it's on (0: free)
+    Reference ref;                 // that car's size and lights
+    Config cfg;                    // its colors, effect and parts, and the Lv1 shape of its kit
+};
+DriSlot g_dri[kMaxDriSlots];
+
+struct DriCand {
+    uintptr_t car, pres;
+    long id;
+    float d2;
+    int kit, color, color2, effect;
+};
+
+void dri_release(DriSlot& s) {
+    if (s.neon.lit) neon_dark(s.neon);
+    s.car = s.pres = 0;
+}
+
+void dri_release_all() {
+    for (DriSlot& s : g_dri)
+        if (s.car || s.neon.lit) dri_release(s);
+}
+
+// Gives the slot to this Drivatar; false if its lights can't be found (yet).
+bool dri_assign(DriSlot& s, const DriCand& c, const Reference& player, uintptr_t system) {
+    static Resolved r;   // under g_neon_lock
+    if (!resolve_car(kBeam, system, c.pres, &r)) return false;
+    Reference ref;
+    make_reference(r, system, c.id, &ref);
+    if (!ref.lights) return false;
+    if (s.neon.manager != player.manager || s.neon.beams != player.beams) {   // another light manager: start over
+        s.neon = Neon{};
+        s.neon.manager = player.manager;
+        s.neon.beams = player.beams;
+    }
+    s.car = c.car;
+    s.pres = c.pres;
+    s.ref = ref;
+    Config cfg = config();
+    cfg.neon = true;
+    cfg.color = c.color;
+    cfg.color2 = c.color2;
+    const int parts = ug::kKitParts[c.kit];
+    for (int z = 0; z < kZoneCount; ++z) {
+        cfg.effect[z] = c.effect;
+        cfg.part[z] = kit_has(parts, z);
+    }
+    kit_counts(cfg.shape);   // Lv1, of the kit's parts only
+    if (!(parts & ug::kFront)) cfg.shape.front = 0;
+    if (!(parts & ug::kBack)) cfg.shape.rear = 0;
+    if (!(parts & ug::kSides)) cfg.shape.side = 0;
+    clamp_shape(cfg.shape);
+    s.cfg = cfg;
+    return true;
+}
+
+// On the thread the game makes its lights on, right after one of its CreateLight calls (see detour_create): makes the
+// lights one slot is missing. One slot at a time, so no call takes long.
+void dri_build(const Reference& player) {
+    for (DriSlot& s : g_dri) {
+        if (!s.car) continue;
+        const int make = total_lights(s.cfg.shape);
+        if (s.neon.count >= make) continue;
+        neon_build(s.neon, player, s.cfg, make);
+        g_dri_build.store(true);   // the next slot, or this one if it couldn't finish, at the next call
+        return;
+    }
+}
+
+// One slot's lights, placed on its car and colored by its effect.
+void dri_apply(DriSlot& s, const Reference& player, double secs) {
+    Neon& n = s.neon;
+    const Config& c = s.cfg;
+    const Reference& ref = s.ref;
+    int kept = 0;   // lights the game took back are forgotten
+    for (int i = 0; i < n.count; ++i) {
+        if (our_light_ok(i, n)) {
+            n.handle[kept] = n.handle[i];
+            n.preset[kept] = n.preset[i];
+            memcpy(n.rgb[kept], n.rgb[i], 12);
+            ++kept;
+        }
+    }
+    n.count = kept;
+    const int want = total_lights(c.shape);
+    if (n.count < want) g_dri_build.store(true);
+    if (!n.count) return;
+
+    alignas(16) float world[16];
+    if (!vtable_is(ref.pres, kCarPresVtables, 2) || !rd(ref.pres + kPresWorld, world, sizeof world) || !finite(world, 16))
+        return;
+    alignas(16) float car_rot[4];
+    _mm_store_ps(car_rot, reinterpret_cast<MatrixToQuatFn>(g_base + kMatrixToQuat)(world));
+    if (!finite(car_rot, 4)) return;
+    const float down[4] = {0.70710678f, 0.0f, 0.0f, 0.70710678f};
+    alignas(16) float rot[4];
+    qmul(car_rot, down, rot);
+    void* mgr = reinterpret_cast<void*>(player.manager);
+    const uint64_t shape_sig = fnv(&c.shape, sizeof c.shape);
+    const bool reshape = shape_sig != n.shape_sig;
+    const int count = n.count < want ? n.count : want;
+
+    static Pixel px[kMaxNeon];
+    int group_count[kEffectCount] = {};
+    for (int i = 0; i < want; ++i) {
+        zone_of(c.shape, i, &px[i]);
+        px[i].id = i;
+        px[i].gi = c.part[px[i].zone] ? group_count[c.effect[px[i].zone]]++ : 0;
+    }
+    for (int i = 0; i < want; ++i) {
+        const int gn = group_count[c.effect[px[i].zone]];
+        px[i].gn = gn > 0 ? gn : 1;
+        px[i].ring = (float(px[i].gi) + 0.5f) / float(px[i].gn);
+    }
+    bool dirty = false;
+    for (int i = 0; i < n.count; ++i) {
+        const uint32_t h = n.handle[i];
+        if (i >= count) {
+            g_orig_set_int(mgr, h, 0.0f);
+            continue;
+        }
+        float rgb[3], level;
+        effect_now(c, c.effect[px[i].zone], px[i], secs, rgb, &level);
+        if (!c.part[px[i].zone]) level = 0.0f;
+        const float intensity = level > 0.01f ? c.brightness * level : 0.0f;
+        if (intensity == 0.0f && !reshape) memcpy(rgb, n.rgb[i], 12);
+        if (reshape) {
+            dirty |= write_preset(n.beams, c.shape, n.preset[i], player.template_preset, rgb);
+            memcpy(n.rgb[i], rgb, 12);
+        } else if (std::fabs(rgb[0] - n.rgb[i][0]) + std::fabs(rgb[1] - n.rgb[i][1]) + std::fabs(rgb[2] - n.rgb[i][2]) >
+                   0.002f) {
+            uintptr_t p = beam_preset(n.beams, n.preset[i]);
+            if (p && wr(p + kPreRgb, rgb, 12)) dirty = true;
+            memcpy(n.rgb[i], rgb, 12);
+        }
+        float local[3], w[3];
+        edge_point(ref, c.shape, i, local);
+        qrot(car_rot, local, w);
+        alignas(16) const float pos[4] = {world[12] + w[0], world[13] + w[1], world[14] + w[2], 1.0f};
+        g_orig_set_pos(mgr, h, pos);
+        g_orig_set_dir(mgr, h, rot);
+        g_orig_set_int(mgr, h, intensity);
+        glow_off(player.glows, h, n);
+    }
+    if (reshape) n.shape_sig = shape_sig;
+    if (dirty) set_dirty(n);
+    n.lit = true;
+}
+
+// Once a beam upload (g_neon_lock held): which Drivatars are lit, and their lights placed.
+void dri_frame(uintptr_t system) {
+    const uint64_t now = GetTickCount64();
+    const Config base = config();
+    Reference player;
+    AcquireSRWLockShared(&g_ref_lock);
+    player = g_ref;
+    ReleaseSRWLockShared(&g_ref_lock);
+    // Only while the game is running the player's car (not in menus or the garage) and the underglow is on.
+    const bool live = base.neon && base.drivatar_chance > 0 && base.drivatar_max > 0 && player.valid &&
+                      player.beams == system && g_neon.beams == system && g_neon.manager == player.manager &&
+                      now - g_neon.last_frame <= 250;
+    alignas(16) float pw[16];
+    if (!live || !vtable_is(player.pres, kCarPresVtables, 2) || !rd(player.pres + kPresWorld, pw, sizeof pw) ||
+        !finite(pw, 16)) {
+        dri_release_all();
+        return;
+    }
+    // The Drivatars that have underglow and were updated lately, nearest first.
+    static DriCand cand[kMaxDriCars];
+    int nc = 0;
+    AcquireSRWLockShared(&g_dri_lock);
+    for (const DriCar& e : g_dri_cars) {
+        if (!e.car || !e.lit || now - e.seen > 300 || now < e.retry) continue;
+        float w[16];
+        if (!rd(e.pres + kPresWorld, w, sizeof w) || !finite(w, 16)) continue;
+        const float dx = w[12] - pw[12], dy = w[13] - pw[13], dz = w[14] - pw[14];
+        const float d2 = dx * dx + dy * dy + dz * dz;
+        if (d2 > kDriRange * kDriRange) continue;
+        int at = nc++;
+        while (at > 0 && cand[at - 1].d2 > d2) {
+            cand[at] = cand[at - 1];
+            --at;
+        }
+        cand[at] = {e.car, e.pres, e.id, d2, e.kit, e.color, e.color2, e.effect};
+    }
+    ReleaseSRWLockShared(&g_dri_lock);
+    const int slots = base.drivatar_max < kMaxDriSlots ? base.drivatar_max : kMaxDriSlots;
+    const int wanted = nc < slots ? nc : slots;
+
+    auto rank_of = [&](uintptr_t car, uintptr_t pres) {
+        for (int i = 0; i < nc; ++i)
+            if (cand[i].car == car && cand[i].pres == pres) return i;
+        return -1;
+    };
+    for (int k = 0; k < kMaxDriSlots; ++k) {   // a car that's gone, or a slot beyond DrivatarMax
+        DriSlot& s = g_dri[k];
+        if (s.car && (k >= slots || rank_of(s.car, s.pres) < 0)) dri_release(s);
+    }
+    for (int i = 0; i < wanted; ++i) {   // the wanted ones that have no slot yet
+        bool has = false;
+        for (int k = 0; k < slots; ++k) has |= g_dri[k].car == cand[i].car && g_dri[k].pres == cand[i].pres;
+        if (has) continue;
+        int free_slot = -1, worst = -1, worst_rank = wanted - 1;
+        for (int k = 0; k < slots; ++k) {
+            if (!g_dri[k].car) {
+                free_slot = k;
+                break;
+            }
+            const int r = rank_of(g_dri[k].car, g_dri[k].pres);
+            if (r > worst_rank) {   // one that isn't among the wanted: the farthest of them goes
+                worst_rank = r;
+                worst = k;
+            }
+        }
+        if (free_slot < 0 && worst >= 0) {
+            dri_release(g_dri[worst]);
+            free_slot = worst;
+        }
+        if (free_slot < 0) continue;
+        if (!dri_assign(g_dri[free_slot], cand[i], player, system)) {   // its lights aren't there: try again in a moment
+            AcquireSRWLockExclusive(&g_dri_lock);
+            for (DriCar& e : g_dri_cars)
+                if (e.car == cand[i].car) e.retry = now + 1500;
+            ReleaseSRWLockExclusive(&g_dri_lock);
+        }
+    }
+    const double secs = double(g_game_us.load(std::memory_order_relaxed) % 86400000000ull) / 1e6;
+    for (int k = 0; k < slots; ++k)
+        if (g_dri[k].car) dri_apply(g_dri[k], player, secs);
+}
+
 void upload(const Kind& k, UploadFn orig, void* system_p, void* graphics) {
     const uintptr_t system = reinterpret_cast<uintptr_t>(system_p);
     if (!TryAcquireSRWLockExclusive(&g_render_lock)) {
@@ -2270,6 +2671,7 @@ void upload(const Kind& k, UploadFn orig, void* system_p, void* graphics) {
     if (&k == &kBeam && TryAcquireSRWLockExclusive(&g_neon_lock)) {
         if (g_neon.lit && GetTickCount64() - g_neon.last_frame > 250 && g_neon.beams == system) neon_dark();
         else if (g_neon.lit && g_neon.beams == system) place_again();
+        dri_frame(system);
         ReleaseSRWLockExclusive(&g_neon_lock);
     }
 
@@ -2292,6 +2694,11 @@ void cmd_status(char* reply, size_t size) {
     ReleaseSRWLockShared(&g_ref_lock);
     AcquireSRWLockExclusive(&g_neon_lock);
     Neon n = g_neon;
+    int dri_slots = 0, dri_lights = 0;
+    for (const DriSlot& d : g_dri) {
+        if (d.car) ++dri_slots;
+        dri_lights += d.neon.count;
+    }
     ReleaseSRWLockExclusive(&g_neon_lock);
     char radio[400];
     AcquireSRWLockShared(&g_radio_lock);
@@ -2327,6 +2734,18 @@ void cmd_status(char* reply, size_t size) {
              c.part[kZoneLeft] ? "left" : "", s.side, s.front, s.rear, s.height, s.front_inset, s.rear_inset, s.side_offset, s.side_trim, s.range, s.power, s.inner,
              s.outer, g_player_car_id.load(), ref.half_width, ref.db_width ? "from the game's data" : "from its lights",
              ref.front, ref.rear, ref.db_length ? "from the game's data" : "from its lights", n.count, n.lit ? "lit" : "dark", kit, radio, n.problem);
+    int tracked = 0, rolled = 0;
+    AcquireSRWLockShared(&g_dri_lock);
+    for (const DriCar& e : g_dri_cars)
+        if (e.car && GetTickCount64() - e.seen < 3000) {
+            ++tracked;
+            rolled += e.lit ? 1 : 0;
+        }
+    ReleaseSRWLockShared(&g_dri_lock);
+    const size_t filled = strlen(reply);
+    snprintf(reply + filled, size > filled ? size - filled : 0,
+             "\ndrivatars: %d seen lately, %d with underglow (%d%% chance, up to %d lit): %d lit now, %d lights made",
+             tracked, rolled, c.drivatar_chance, c.drivatar_max, dri_slots, dri_lights);
 }
 
 void cmd_tune(const char* args, char* reply, size_t size) {
@@ -2348,6 +2767,7 @@ void cmd_tune(const char* args, char* reply, size_t size) {
             return;
         }
         save_config();
+        publish_shape(config());
     }
     cmd_status(reply, size);
 }
@@ -2474,10 +2894,7 @@ void command(void*, const char* name, const char* args, char* reply, size_t size
             snprintf(reply, size, "error: speed <cycles a second>");
             return;
         }
-        AcquireSRWLockExclusive(&g_cfg_lock);
-        g_cfg.speed = v;
-        ReleaseSRWLockExclusive(&g_cfg_lock);
-        save_config();
+        set_level_value(kLevelSpeed, v);
         cmd_status(reply, size);
     } else if (_stricmp(name, "brightness") == 0) {
         char* end = nullptr;
@@ -2486,10 +2903,7 @@ void command(void*, const char* name, const char* args, char* reply, size_t size
             snprintf(reply, size, "error: brightness <x>");
             return;
         }
-        AcquireSRWLockExclusive(&g_cfg_lock);
-        g_cfg.brightness = b;
-        ReleaseSRWLockExclusive(&g_cfg_lock);
-        save_config();
+        set_level_value(kLevelBrightness, b);
         cmd_status(reply, size);
     }
 }
@@ -2536,6 +2950,87 @@ void on_setting(void*, const char* key, int value) {
         }
     ReleaseSRWLockExclusive(&g_cfg_lock);
     save_config();
+}
+
+// A [Neon] slider changed on the Mods page (key "Shape<name>").
+void on_slide(void*, const char* key, float value) {
+    if (strncmp(key, "Shape", 5) != 0) return;
+    AcquireSRWLockExclusive(&g_cfg_lock);
+    for (const auto& f : kShapeFields) {
+        if (strcmp(f.name, key + 5) != 0) continue;
+        char* p = reinterpret_cast<char*>(&g_cfg.shape) + f.offset;
+        if (f.is_int) *reinterpret_cast<int*>(p) = int(value + (value < 0.0f ? -0.5f : 0.5f));
+        else *reinterpret_cast<float*>(p) = value;
+        clamp_shape(g_cfg.shape);
+    }
+    ReleaseSRWLockExclusive(&g_cfg_lock);
+    save_config();
+}
+
+// The [Neon] sliders' rows: the order of kShapeFields (Side, Front, Rear, Height, FrontInset, RearInset, SideOffset,
+// SideTrim, Range, Power, Inner, Outer).
+const char* shape_row_label(int i) {
+    switch (i) {
+    // L10N: Mods page slider: how many underglow lights run down each side of the car
+    case 0: return FH2_TR(g_api, g_mod, "row.ShapeSide.label", "Side LEDs");
+    // L10N: Mods page slider: how many underglow lights run across the front of the car
+    case 1: return FH2_TR(g_api, g_mod, "row.ShapeFront.label", "Front LEDs");
+    // L10N: Mods page slider: how many underglow lights run across the back of the car
+    case 2: return FH2_TR(g_api, g_mod, "row.ShapeRear.label", "Rear LEDs");
+    // L10N: Mods page slider: how high above the ground the underglow lights are
+    case 3: return FH2_TR(g_api, g_mod, "row.ShapeHeight.label", "Height");
+    // L10N: Mods page slider: how far back from the headlights the front strip is, to the front wheels
+    case 4: return FH2_TR(g_api, g_mod, "row.ShapeFrontInset.label", "Front Inset");
+    // L10N: Mods page slider: how far forward from the tail lights the rear strip is, to the rear wheels
+    case 5: return FH2_TR(g_api, g_mod, "row.ShapeRearInset.label", "Rear Inset");
+    // L10N: Mods page slider: how far out from the car's side the side strips are
+    case 6: return FH2_TR(g_api, g_mod, "row.ShapeSideOffset.label", "Side Offset");
+    // L10N: Mods page slider: how far the side strips stop short of each wheel
+    case 7: return FH2_TR(g_api, g_mod, "row.ShapeSideTrim.label", "Side Trim");
+    // L10N: Mods page slider: how far each underglow light reaches
+    case 8: return FH2_TR(g_api, g_mod, "row.ShapeRange.label", "Light Range");
+    // L10N: Mods page slider: how strong each underglow light is
+    case 9: return FH2_TR(g_api, g_mod, "row.ShapePower.label", "Light Power");
+    // L10N: Mods page slider: the inner angle of each underglow light's cone
+    case 10: return FH2_TR(g_api, g_mod, "row.ShapeInner.label", "Inner Cone");
+    // L10N: Mods page slider: the outer angle of each underglow light's cone
+    default: return FH2_TR(g_api, g_mod, "row.ShapeOuter.label", "Outer Cone");
+    }
+}
+const char* shape_row_description(int i) {
+    switch (i) {
+    // L10N: the description of the Side LEDs slider
+    case 0: return FH2_TR(g_api, g_mod, "row.ShapeSide.description", "How many lights run down each side of the car. "
+                          "Used only while Require Underglow Kit is off (a kit has its own count).");
+    // L10N: the description of the Front LEDs slider
+    case 1: return FH2_TR(g_api, g_mod, "row.ShapeFront.description", "How many lights run across the front. "
+                          "Used only while Require Underglow Kit is off (a kit has its own count).");
+    // L10N: the description of the Rear LEDs slider
+    case 2: return FH2_TR(g_api, g_mod, "row.ShapeRear.description", "How many lights run across the back. "
+                          "Used only while Require Underglow Kit is off (a kit has its own count).");
+    // L10N: the description of the Height slider
+    case 3: return FH2_TR(g_api, g_mod, "row.ShapeHeight.description", "How high above the ground the lights are, in meters.");
+    // L10N: the description of the Front Inset slider
+    case 4: return FH2_TR(g_api, g_mod, "row.ShapeFrontInset.description",
+                          "Meters from the headlights back to the front wheels.");
+    // L10N: the description of the Rear Inset slider
+    case 5: return FH2_TR(g_api, g_mod, "row.ShapeRearInset.description",
+                          "Meters from the tail lights forward to the rear wheels.");
+    // L10N: the description of the Side Offset slider
+    case 6: return FH2_TR(g_api, g_mod, "row.ShapeSideOffset.description",
+                          "Meters out from the car's side. Negative moves the sides in.");
+    // L10N: the description of the Side Trim slider
+    case 7: return FH2_TR(g_api, g_mod, "row.ShapeSideTrim.description",
+                          "Meters the side strips stop short of each wheel, clear of the wheel arches.");
+    // L10N: the description of the Light Range slider
+    case 8: return FH2_TR(g_api, g_mod, "row.ShapeRange.description", "How far each light reaches.");
+    // L10N: the description of the Light Power slider
+    case 9: return FH2_TR(g_api, g_mod, "row.ShapePower.description", "How strong each light is.");
+    // L10N: the description of the Inner Cone slider
+    case 10: return FH2_TR(g_api, g_mod, "row.ShapeInner.description", "The light's inner cone, in degrees.");
+    // L10N: the description of the Outer Cone slider
+    default: return FH2_TR(g_api, g_mod, "row.ShapeOuter.description", "The light's outer cone, in degrees.");
+    }
 }
 
 // The color rows' choices: the presets as FH2_TR gave them (they follow the game's language by themselves), the
@@ -2614,7 +3109,8 @@ void add_settings() {
     col.key = "NeonColor";
     col.label = FH2_TR(g_api, g_mod, "row.NeonColor.label", "Primary Color");
     col.description = FH2_TR(g_api, g_mod, "row.NeonColor.description",
-                             "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors]).");
+                             "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. "
+                             "Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors]).");
     col.value = c.color;
     col.on_change = on_setting;
     col.kind = FH2_SETTING_CHOICE;
@@ -2626,9 +3122,36 @@ void add_settings() {
     col2.key = "NeonColor2";
     col2.label = FH2_TR(g_api, g_mod, "row.NeonColor2.label", "Secondary Color");
     col2.description = FH2_TR(g_api, g_mod, "row.NeonColor2.description",
-                              "The second color, for the effects with 2 colors and some audio visualizers.");
+                              "The second color, for the effects with 2 colors and some audio visualizers. "
+                              "For cars you haven't set up in ANNA; a car keeps the color you pick there.");
     col2.value = c.color2;
     g_api->add_setting(g_mod, &col2);
+
+    // The shape of the neon ([Neon] in the ini): sliders. (An older platform has no sliders: the ini and `tune`.)
+    if (g_api->api_version >= 5) {
+        //                              Side Front Rear Height FrontIn RearIn SideOff SideTrim Range Power Inner Outer
+        static const float lo[] = {0, 0, 0, 0.0f, 0.0f, 0.0f, -1.0f, 0.0f, 0.1f, 0.0f, 10.0f, 20.0f};
+        static const float hi[] = {40, 30, 30, 0.5f, 2.0f, 2.0f, 1.0f, 2.0f, 5.0f, 20.0f, 170.0f, 180.0f};
+        static const float step[] = {1, 1, 1, 0.01f, 0.05f, 0.05f, 0.05f, 0.05f, 0.1f, 0.5f, 5.0f, 5.0f};
+        static const int digits[] = {0, 0, 0, 2, 2, 2, 2, 2, 1, 1, 0, 0};
+        for (int i = 0; i < kShapeCount; ++i) {
+            const char* v = reinterpret_cast<const char*>(&c.shape) + kShapeFields[i].offset;
+            FH2Setting sl{};
+            sl.size = sizeof sl;
+            sl.key = shape_key(i);
+            sl.label = shape_row_label(i);
+            sl.description = shape_row_description(i);
+            sl.kind = FH2_SETTING_SLIDER;
+            sl.min = lo[i];
+            sl.max = hi[i];
+            sl.step = step[i];
+            sl.display_scale = 1.0f;
+            sl.decimals = digits[i];
+            sl.slider_value = kShapeFields[i].is_int ? float(*reinterpret_cast<const int*>(v)) : *reinterpret_cast<const float*>(v);
+            sl.on_slide = on_slide;
+            g_api->add_setting(g_mod, &sl);
+        }
+    }
 }
 
 // Car > Lights > Underglow On / Off: grayed out while the car being driven has no Underglow Kit (Stock).
@@ -2645,7 +3168,10 @@ const char* anna_toggle_label(void*, const char*) { return config().neon ? toggl
 const char* no_kit_text() { return FH2_TR(g_api, g_mod, "anna.nokit", "No Underglow Kit"); }
 
 // ANNA's lists: a list entry's user says which, and its label is looked up in the game's language each time.
-enum ListText { kListUnderglow, kListPrimary, kListSecondary, kListEffect, kListParts, kListZone = 100, kListGroup = 200 };
+enum ListText {
+    kListUnderglow, kListPrimary, kListSecondary, kListEffect, kListParts, kListBrightness, kListSpeed,
+    kListZone = 100, kListGroup = 200
+};
 const char* list_text(int id) {
     if (id >= kListGroup) return group_text(id - kListGroup);
     if (id >= kListZone) return zone_text(g_api, id - kListZone);
@@ -2658,6 +3184,10 @@ const char* list_text(int id) {
     case kListSecondary: return FH2_TR(g_api, g_mod, "anna.color2", "Secondary Color");
     // L10N: ANNA's list of the underglow's effects (Car > Underglow)
     case kListEffect: return FH2_TR(g_api, g_mod, "anna.effect", "Effect");
+    // L10N: ANNA's list of the underglow's brightness, in percent (Car > Underglow)
+    case kListBrightness: return FH2_TR(g_api, g_mod, "anna.brightness", "Brightness");
+    // L10N: ANNA's list of how fast the effects play, in percent (Car > Underglow)
+    case kListSpeed: return FH2_TR(g_api, g_mod, "anna.speed", "Speed");
     // L10N: ANNA's list of the parts of the underglow to switch on or off (Car > Underglow)
     default: return FH2_TR(g_api, g_mod, "anna.parts", "Parts");
     }
@@ -2709,6 +3239,23 @@ void anna_effect(void* user, const char*) {
     const int u = (int)(intptr_t)user;
     if (!set_car_style(0, -1, u / 100, u % 100)) set_effect(u / 100, u % 100);
     if (!config().neon) set_neon(true);
+}
+
+// Brightness and speed entries' user: which * 1000 + percent (which 0: the brightness, 1: the speed). They're the
+// car's own (UnderglowGarage.json), like its colors and effects.
+void anna_level(void* user, const char*) {
+    const int u = (int)(intptr_t)user;
+    set_level_value(u / 1000 ? kLevelSpeed : kLevelBrightness, float(u % 1000) / 100.0f);
+    if (!config().neon) set_neon(true);
+}
+
+const char* anna_level_label(void* user, const char*) {
+    static char buf[32];   // ANNA copies the label straight away
+    const int u = (int)(intptr_t)user, percent = u % 1000;
+    const Config c = car_config();
+    const float now = u / 1000 ? c.speed : c.brightness;
+    snprintf(buf, sizeof buf, c.neon && int(now * 100.0f + 0.5f) == percent ? "» %d%%" : "%d%%", percent);
+    return buf;
 }
 
 const char* anna_effect_label(void* user, const char*) {
@@ -2865,6 +3412,36 @@ void add_anna_entries_to(const FH2AnnaApi* anna) {
         e.stays_open = 1;
         e.enabled = anna_part_fitted;
         anna->add_entry(&e);
+    }
+    // Brightness and Speed: percentages (the speed's 100% is one cycle a second); 50% when a car has none of its own.
+    static const int level_steps[] = {10, 25, 50, 75, 100, 150, 200};
+    const int kLevelStepCount = int(sizeof level_steps / sizeof level_steps[0]);
+    static const char* const level_lists[2] = {"underglow.brightness", "underglow.speed"};
+    static const int level_labels[2] = {kListBrightness, kListSpeed};
+    static char level_keys[2][8][32];
+    static char level_texts[2][8][12];
+    for (int w = 0; w < 2; ++w) {
+        FH2AnnaEntry list = {sizeof list};
+        list.key = level_lists[w];
+        list.parent = "underglow.underglow";
+        list.label = list_text(level_labels[w]);
+        list.label_now = anna_text_label;
+        list.user = (void*)(intptr_t)level_labels[w];
+        list.shown = anna_underglow_on;
+        anna->add_entry(&list);
+        for (int i = 0; i < kLevelStepCount; ++i) {
+            snprintf(level_keys[w][i], sizeof level_keys[w][i], "%s.%d", level_lists[w], level_steps[i]);
+            snprintf(level_texts[w][i], sizeof level_texts[w][i], "%d%%", level_steps[i]);
+            FH2AnnaEntry e = {sizeof e};
+            e.key = level_keys[w][i];
+            e.parent = level_lists[w];
+            e.label = level_texts[w][i];
+            e.on_choose = anna_level;
+            e.label_now = anna_level_label;
+            e.user = (void*)(intptr_t)(w * 1000 + level_steps[i]);
+            e.stays_open = 1;
+            anna->add_entry(&e);
+        }
     }
     // Effect > All / Front / Rear / Left Side / Right Side > the groups > the effects.
     static const int zone_order[] = {kZoneCount, kZoneFront, kZoneRear, kZoneLeft, kZoneRight};
@@ -3063,9 +3640,7 @@ FH2MOD_EXPORT int fh2mod_init(const FH2ModApi* api) {
             FindClose(h);
         }
         swprintf_s(json, L"%s\\Underglow\\%s\\UnderglowGarage.json", title, player);
-        const Shape lv1 = config().shape;
-        g_kit_set_up.store(ug::init(api, g_mod, g_ini, json, lv1.side, lv1.front,
-                                    lv1.rear));
+        g_kit_set_up.store(ug::init(api, g_mod, g_ini, json, kKitSide, kKitFront, kKitRear));
         char msg[MAX_PATH * 3];
         if (g_kit_set_up.load()) snprintf(msg, sizeof msg, "Underglow Kit of each car: %ls", json);
         else snprintf(msg, sizeof msg, "the Underglow Kit couldn't be added to the garage (platform too old?): every car lights every part");

@@ -408,16 +408,16 @@ msgid "Primary Color"
 msgstr "Primaire kleur"
 
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
-msgstr "De hoofdkleur van de verlichting. Eigen 1 tot 10 stel je in in fh2-mods\\Underglow.ini ([CustomColors])."
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgstr "De hoofdkleur voor auto's die je niet in ANNA hebt ingesteld. Een auto houdt de kleur die je daar kiest. Eigen 1 tot 10 stel je in in fh2-mods\\Underglow.ini ([CustomColors])."
 
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr "Secundaire kleur"
 
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
-msgstr "De tweede kleur, voor de effecten met 2 kleuren en sommige audiovisualisaties."
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
+msgstr "De tweede kleur, voor de effecten met 2 kleuren en sommige audiovisualisaties. Voor auto's die je niet in ANNA hebt ingesteld; een auto houdt de kleur die je daar kiest."
 
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
@@ -446,6 +446,14 @@ msgstr "Secundaire kleur"
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr "Neoneffect"
+
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr "Helderheid"
+
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr "Snelheid"
 
 msgctxt "anna.parts"
 msgid "Parts"
@@ -558,3 +566,100 @@ msgstr "Neonlicht onder de auto. De set bepaalt welke delen van de auto oplichte
 msgctxt "garage.leds"
 msgid "{count} LEDs."
 msgstr "{count} leds."
+
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr "LED's op de zijkanten"
+
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Hoeveel lichten langs elke zijkant van de auto lopen. Alleen gebruikt als 'Onderbodemverlichtingsset vereist' uit staat (een kit heeft zijn eigen aantal)."
+
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr "LED's voor"
+
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Hoeveel lichten over de voorkant lopen. Alleen gebruikt als 'Onderbodemverlichtingsset vereist' uit staat (een kit heeft zijn eigen aantal)."
+
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr "LED's achter"
+
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "Hoeveel lichten over de achterkant lopen. Alleen gebruikt als 'Onderbodemverlichtingsset vereist' uit staat (een kit heeft zijn eigen aantal)."
+
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr "Hoogte"
+
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr "Hoe hoog de lichten boven de grond zitten, in meters."
+
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr "Inspringing voor"
+
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr "Meters vanaf de koplampen naar achteren tot de voorwielen."
+
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr "Inspringing achter"
+
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr "Meters vanaf de achterlichten naar voren tot de achterwielen."
+
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr "Zijdelingse verschuiving"
+
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr "Meters naar buiten vanaf de zijkant van de auto. Negatief schuift de zijkanten naar binnen."
+
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr "Zijkant inkorten"
+
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr "Meters waarop de zijstrips voor elk wiel stoppen, vrij van de wielkasten."
+
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr "Lichtbereik"
+
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr "Hoe ver elk licht reikt."
+
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr "Lichtsterkte"
+
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr "Hoe sterk elk licht is."
+
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr "Binnenste kegel"
+
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr "De binnenste lichtkegel, in graden."
+
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr "Buitenste kegel"
+
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr "De buitenste lichtkegel, in graden."
+

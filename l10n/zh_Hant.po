@@ -408,16 +408,16 @@ msgid "Primary Color"
 msgstr "主要顏色"
 
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
-msgstr "底盤燈的主要顏色。自訂 1 到 10 在 fh2-mods\\Underglow.ini 的 [CustomColors] 中設定。"
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgstr "未在 ANNA 設定的車輛所使用的主要顏色。在 ANNA 選的顏色會依車輛各自儲存。自訂 1 到 10 在 fh2-mods\\Underglow.ini 的 [CustomColors] 中設定。"
 
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr "次要顏色"
 
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
-msgstr "第二種顏色，用於雙色效果和部分音訊視覺化效果。"
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
+msgstr "第二種顏色，用於雙色效果和部分音訊視覺化效果。用於未在 ANNA 設定的車輛；在 ANNA 選的顏色會依車輛各自儲存。"
 
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
@@ -446,6 +446,14 @@ msgstr "次要顏色"
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr "燈光效果"
+
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr "亮度"
+
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr "速度"
 
 msgctxt "anna.parts"
 msgid "Parts"
@@ -558,3 +566,100 @@ msgstr "車底的燈光。套件決定車輛哪些部位會亮；顏色和效果
 msgctxt "garage.leds"
 msgid "{count} LEDs."
 msgstr "{count} 顆 LED。"
+
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr "側面燈數"
+
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "車輛兩側各排幾盞燈。只在「需要底盤燈套件」關閉時使用（套件有自己的數量）。"
+
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr "前方燈數"
+
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "車頭橫向排幾盞燈。只在「需要底盤燈套件」關閉時使用（套件有自己的數量）。"
+
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr "後方燈數"
+
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "車尾橫向排幾盞燈。只在「需要底盤燈套件」關閉時使用（套件有自己的數量）。"
+
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr "高度"
+
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr "燈離地面的高度（公尺）。"
+
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr "前方內縮"
+
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr "從頭燈往後到前輪的距離（公尺）。"
+
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr "後方內縮"
+
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr "從尾燈往前到後輪的距離（公尺）。"
+
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr "側面偏移"
+
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr "從車身側面向外的距離（公尺）。負值表示向內。"
+
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr "側面縮短"
+
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr "側面燈條在每個車輪前停止的距離（公尺），避開輪拱。"
+
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr "光照範圍"
+
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr "每盞燈照射的距離。"
+
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr "光照強度"
+
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr "每盞燈的強度。"
+
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr "內側光錐"
+
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr "燈光的內側光錐角度（度）。"
+
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr "外側光錐"
+
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr "燈光的外側光錐角度（度）。"
+

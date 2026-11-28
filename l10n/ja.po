@@ -408,16 +408,16 @@ msgid "Primary Color"
 msgstr "メインカラー"
 
 msgctxt "row.NeonColor.description"
-msgid "The underglow's main color. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
-msgstr "アンダーネオンのメインカラー。カスタム1～10は fh2-mods\\Underglow.ini の [CustomColors] で設定します。"
+msgid "The main color for cars you haven't set up in ANNA. A car keeps the color you pick there. Custom 1 to 10 are set in fh2-mods\\Underglow.ini ([CustomColors])."
+msgstr "ANNAで設定していない車のメインカラー。ANNAで選んだ色は、その車ごとに保存されます。カスタム1～10は fh2-mods\\Underglow.ini の [CustomColors] で設定します。"
 
 msgctxt "row.NeonColor2.label"
 msgid "Secondary Color"
 msgstr "サブカラー"
 
 msgctxt "row.NeonColor2.description"
-msgid "The second color, for the effects with 2 colors and some audio visualizers."
-msgstr "2色のエフェクトと一部のオーディオ ビジュアライザーで使う2つ目の色。"
+msgid "The second color, for the effects with 2 colors and some audio visualizers. For cars you haven't set up in ANNA; a car keeps the color you pick there."
+msgstr "2色のエフェクトと一部のオーディオ ビジュアライザーで使う2つ目の色。ANNAで設定していない車の色です。ANNAで選んだ色は、その車ごとに保存されます。"
 
 msgctxt "anna.toggle.on"
 msgid "Underglow On"
@@ -446,6 +446,14 @@ msgstr "サブカラー"
 msgctxt "anna.effect"
 msgid "Effect"
 msgstr "ネオン エフェクト"
+
+msgctxt "anna.brightness"
+msgid "Brightness"
+msgstr "明るさ"
+
+msgctxt "anna.speed"
+msgid "Speed"
+msgstr "速度"
 
 msgctxt "anna.parts"
 msgid "Parts"
@@ -558,3 +566,100 @@ msgstr "車の下のネオンライト。キットで光る部分が決まりま
 msgctxt "garage.leds"
 msgid "{count} LEDs."
 msgstr "LED {count}個。"
+
+msgctxt "row.ShapeSide.label"
+msgid "Side LEDs"
+msgstr "側面のLED数"
+
+msgctxt "row.ShapeSide.description"
+msgid "How many lights run down each side of the car. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "車の両側に並べるライトの数。「アンダーネオン キットが必要」がオフのときだけ使われます（キットには専用の数があります）。"
+
+msgctxt "row.ShapeFront.label"
+msgid "Front LEDs"
+msgstr "前部のLED数"
+
+msgctxt "row.ShapeFront.description"
+msgid "How many lights run across the front. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "前部に横一列に並べるライトの数。「アンダーネオン キットが必要」がオフのときだけ使われます（キットには専用の数があります）。"
+
+msgctxt "row.ShapeRear.label"
+msgid "Rear LEDs"
+msgstr "後部のLED数"
+
+msgctxt "row.ShapeRear.description"
+msgid "How many lights run across the back. Used only while Require Underglow Kit is off (a kit has its own count)."
+msgstr "後部に横一列に並べるライトの数。「アンダーネオン キットが必要」がオフのときだけ使われます（キットには専用の数があります）。"
+
+msgctxt "row.ShapeHeight.label"
+msgid "Height"
+msgstr "高さ"
+
+msgctxt "row.ShapeHeight.description"
+msgid "How high above the ground the lights are, in meters."
+msgstr "ライトの地面からの高さ（メートル）。"
+
+msgctxt "row.ShapeFrontInset.label"
+msgid "Front Inset"
+msgstr "前方の引き込み"
+
+msgctxt "row.ShapeFrontInset.description"
+msgid "Meters from the headlights back to the front wheels."
+msgstr "ヘッドライトから後ろへ前輪までの距離（メートル）。"
+
+msgctxt "row.ShapeRearInset.label"
+msgid "Rear Inset"
+msgstr "後方の引き込み"
+
+msgctxt "row.ShapeRearInset.description"
+msgid "Meters from the tail lights forward to the rear wheels."
+msgstr "テールライトから前へ後輪までの距離（メートル）。"
+
+msgctxt "row.ShapeSideOffset.label"
+msgid "Side Offset"
+msgstr "側面のオフセット"
+
+msgctxt "row.ShapeSideOffset.description"
+msgid "Meters out from the car's side. Negative moves the sides in."
+msgstr "車の側面から外側へのずれ（メートル）。マイナスだと内側になります。"
+
+msgctxt "row.ShapeSideTrim.label"
+msgid "Side Trim"
+msgstr "側面のトリム"
+
+msgctxt "row.ShapeSideTrim.description"
+msgid "Meters the side strips stop short of each wheel, clear of the wheel arches."
+msgstr "側面のストリップを各タイヤの手前で止める距離（メートル）。ホイールアーチを避けます。"
+
+msgctxt "row.ShapeRange.label"
+msgid "Light Range"
+msgstr "光の届く距離"
+
+msgctxt "row.ShapeRange.description"
+msgid "How far each light reaches."
+msgstr "各ライトが届く距離。"
+
+msgctxt "row.ShapePower.label"
+msgid "Light Power"
+msgstr "光の強さ"
+
+msgctxt "row.ShapePower.description"
+msgid "How strong each light is."
+msgstr "各ライトの強さ。"
+
+msgctxt "row.ShapeInner.label"
+msgid "Inner Cone"
+msgstr "内側の角度"
+
+msgctxt "row.ShapeInner.description"
+msgid "The light's inner cone, in degrees."
+msgstr "ライトの内側の角度（度）。"
+
+msgctxt "row.ShapeOuter.label"
+msgid "Outer Cone"
+msgstr "外側の角度"
+
+msgctxt "row.ShapeOuter.description"
+msgid "The light's outer cone, in degrees."
+msgstr "ライトの外側の角度（度）。"
+

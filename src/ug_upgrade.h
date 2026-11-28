@@ -395,13 +395,18 @@ inline void load_prices(const wchar_t* ini) {
 
 // ---- The kit of each owned car, and its own colors and effects, in UnderglowGarage.json:
 //   { "version": 1, "cars": [ { "garageId": 32, "carOrdinal": 2183, "kit": 7, "leds": 2, "color": 0, "color2": 3,
-//                               "frontEffect": 0, "rightEffect": 0, "rearEffect": 0, "leftEffect": 0 }, ... ] }
+//                               "frontEffect": 0, "rightEffect": 0, "rearEffect": 0, "leftEffect": 0,
+//                               "brightness": 50, "speed": 50 }, ... ] }
 // garageId is the game's id of one owned car, carOrdinal the model (0 = not known yet), kit 0..7, leds its level
 // 1..3 (none: 1, as files from before the levels have it). The table keeps the row (level_of(kit, leds)). The colors and
-// effects are there once they were chosen in ANNA for that car (a car without them uses the ini's). Read at startup
+// effects are there once they were chosen in ANNA for that car (a car without them uses the ini's), and so are its
+// brightness and speed, in percent (a car without them, or a file from before them, gets 50). Read at startup
 // into a table that only grows (an entry never moves) and written whole after every change.
-const int kStyleCount = 6;   // color, color2, and the effects of the front, right, rear and left
-const char* const kStyleKeys[kStyleCount] = {"color", "color2", "frontEffect", "rightEffect", "rearEffect", "leftEffect"};
+const int kStyleCount = 8;   // color, color2, the effects of the front, right, rear and left, brightness, speed (percent)
+const int kStyleBasic = 6;   // the first six count only all together; brightness and speed may be missing (-1)
+const int kStyleBrightness = 6, kStyleSpeed = 7;
+const char* const kStyleKeys[kStyleCount] = {"color",      "color2",     "frontEffect", "rightEffect",
+                                             "rearEffect", "leftEffect", "brightness",  "speed"};
 struct Style {
     int v[kStyleCount];
 };
@@ -453,6 +458,7 @@ inline bool save_json_locked() {
                  kit_of(level) ? leds_of(level) : 1);
         t += line;
         for (int i = 0; g_cars[k].has_style && i < kStyleCount; i++) {
+            if (g_cars[k].style[i] < 0) continue;   // brightness and speed it hasn't
             snprintf(line, sizeof line, ", \"%s\": %ld", kStyleKeys[i], long(g_cars[k].style[i]));
             t += line;
         }
@@ -522,10 +528,14 @@ inline void load_cars() {
                         Entry* c = add_locked(g, json_num(p, e, "carOrdinal", 0),
                                               level_of(int(kit < 0 || kit >= kKits ? 0 : kit), int(leds)));
                         bool all = c != nullptr;   // a car's colors and effects count only all together
-                        for (int i = 0; all && i < kStyleCount; i++) {
+                        for (int i = 0; all && i < kStyleBasic; i++) {
                             const long v = json_num(p, e, kStyleKeys[i], -1);
                             all = v >= 0 && v < 1000;
                             if (all) c->style[i] = LONG(v);
+                        }
+                        for (int i = kStyleBasic; c && i < kStyleCount; i++) {   // from before them: not there (-1)
+                            const long v = json_num(p, e, kStyleKeys[i], -1);
+                            c->style[i] = v >= 0 && v < 1000 ? LONG(v) : -1;
                         }
                         if (c) c->has_style = all ? 1 : 0;
                     }
@@ -576,6 +586,7 @@ inline void set_level(long garage, long ord, int level) {
 }
 
 // The colors and effects chosen for one owned car; false if it has none of its own.
+// (brightness and speed, in percent, are -1 when it has none of its own.)
 inline bool get_style(long garage, Style* out) {
     const Entry* c = cache_find(garage);
     if (!c || !c->has_style) return false;
