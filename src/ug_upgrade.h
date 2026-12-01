@@ -685,6 +685,10 @@ inline const char* rewrite(const char* sql, size_t len) {
             if (g_cur_ord != LONG(ord)) g_garage_dirty = 1;   // another car: read the driven car's garage id again
             g_cur_ord = LONG(ord);
             out = publish(b);
+            if (few()) say("Underglow Kit added to the upgrade list of car %ld", ord);
+        } else if (starts(sql, len, "CREATE VIEW") && find(sql, len < 200 ? len : 200, "View_UpgradeParts AS SELECT") &&
+                   !find(sql, len, (std::to_string(kIdBase) + " AS PartId").c_str())) {
+            if (few()) say("Underglow Kit: the game's upgrade list wasn't recognized: %.400s", sql);   // so it has no kit
         }
         break;
     case 'U':
@@ -934,6 +938,195 @@ inline const uint16_t* lookup_hook(void* mgr, unsigned table, unsigned key) {
     return t[0] ? t : r;
 }
 
+// ---- A locked tune (one downloaded from Community Garage): Custom upgrade shows only mods' parts ----------------
+// With a locked setup, the game's Custom upgrade button asks "remove the setup?" (0xED07B0, which tests the setup's
+// locked bit with 0x2E7780) and won't open the shop without removing it. For that button only, the test is answered
+// "not locked", and while that car is in the shop the upgrade types the shop lists are cut to the parts mods add
+// (part enums 47 and up: Nitro System's NOS Kit is 47, this kit 48), so the game's own parts, which a tune depends on,
+// stay locked. The shop's type lists don't go through the database hook: a menu page hands its SQL to a data source
+// (0x140C3F0), so the filter is applied there. The game builds its upgrade views when the car is loaded, long before
+// the shop opens, so filtering CREATE VIEW wouldn't do. It ends when another car is chosen, when another garage button
+// tests the lock (Tuning, Auto upgrade) and when the free-roam HUD is back. Tuning and Auto upgrade keep the prompt,
+// and the shop's own Tune car shortcut shows it too (shop_tune_hook).
+// Nitro System does the same with the same hooks; with both mods the platform chains them, and whichever sees the
+// locked tune first filters (the other then sees "not locked" and leaves the queries alone).
+const uintptr_t kRvaCustomGateCall = 0x00EC0883;   // Custom upgrade button: its call of the prompt 0xED07B0
+const uintptr_t kRvaLockTestCall = 0x00ED07ED;     // in the prompt: its call of the setup's locked-bit test 0x2E7780
+const uintptr_t kRvaUiQuery = 0x0140C3F0;          // a menu page's data source: prepares the page's SQL
+const int kModPartEnumMin = 47;
+typedef unsigned char (*GateFn)(void* page, void* car, void* r8, void* on_remove, void* on_go);
+typedef unsigned (*LockTestFn)(void* setup);
+typedef void* (*UiQueryFn)(void* source, const char* sql, void* db);
+inline GateFn g_real_gate;
+inline LockTestFn g_real_lock_test;
+inline UiQueryFn g_real_ui_query;
+inline thread_local bool g_in_custom_gate;
+inline volatile LONG g_locked_garage;   // garage id of the car whose locked tune got in; -1 = id unknown; 0 = none
+inline volatile LONG g_lock_logs = 8;
+
+inline thread_local bool g_in_shop_prompt;
+
+inline unsigned char gate_hook(void* page, void* car, void* r8, void* on_remove, void* on_go) {
+    g_locked_garage = 0;   // set again by lock_test_hook if this car's tune is locked
+    g_in_custom_gate = true;
+    unsigned char r = g_real_gate ? g_real_gate(page, car, r8, on_remove, on_go) : 0;
+    g_in_custom_gate = false;
+    return r;
+}
+
+inline unsigned lock_test_hook(void* setup) {
+    unsigned locked = g_real_lock_test ? g_real_lock_test(setup) : 0;
+    if (g_in_shop_prompt) return locked;   // our own prompt from the shop's Tune car: the game's answer, and the filter stays
+    if (!g_in_custom_gate) {   // Tuning, Auto upgrade...: the game's own prompt, and the filter ends
+        g_locked_garage = 0;
+        return locked;
+    }
+    if (locked) {
+        g_locked_garage = g_active_garage ? g_active_garage : -1;
+        if (InterlockedDecrement(&g_lock_logs) >= 0) say("locked tune: Custom upgrade opens with only the parts mods add");
+    }
+    return 0;
+}
+
+// The current car (0xCED510 then 0x2DCA30, as the Custom upgrade button gets it at 0xEC0855): a reference the caller
+// owns (the prompt 0xED07B0 releases the one it's given).
+const uintptr_t kRvaCarMgr = 0x00CED510;
+const uintptr_t kRvaCarRef = 0x002DCA30;
+const uintptr_t kRvaLockTest = 0x002E7780;   // the setup's locked bit (bit 4 of +0x2E0)
+typedef void* (*CarMgrFn)();
+typedef void* (*CarRefFn)(void* mgr, void** out);
+inline void* current_car_ref(void** slot) {
+    *slot = nullptr;
+    return reinterpret_cast<CarRefFn>(g_game + kRvaCarRef)(reinterpret_cast<CarMgrFn>(g_game + kRvaCarMgr)(), slot);
+}
+// Is the current car's tune still locked? (It isn't after the prompt's Yes removed it.)
+inline bool tune_still_locked() {
+    void* slot;
+    void** ref = static_cast<void**>(current_car_ref(&slot));
+    void* car = ref ? *ref : nullptr;
+    if (!car) return false;
+    unsigned locked = reinterpret_cast<LockTestFn>(g_game + kRvaLockTest)(car);
+    void** vt = *static_cast<void***>(car);
+    reinterpret_cast<void (*)(void*)>(vt[3])(car);   // release our reference (vtable +0x18, as the prompt does)
+    return locked != 0;
+}
+
+inline bool lock_filter_now() {
+    LONG g = g_locked_garage;
+    if (!g) return false;
+    if (g != -1 && g != g_active_garage) {   // another car since
+        g_locked_garage = 0;
+        return false;
+    }
+    if (g_api && g_api->api_version >= 10 && g_api->ui_status && (g_api->ui_status(g_mod) & FH2_UI_ON_SCREEN)) {
+        g_locked_garage = 0;   // back on the road
+        return false;
+    }
+    if (!tune_still_locked()) {   // the tune was removed (the prompt's Yes): the shop is the game's again
+        g_locked_garage = 0;
+        if (InterlockedDecrement(&g_lock_logs) >= 0) say("locked tune: removed; the upgrade shop lists every part again");
+        return false;
+    }
+    return true;
+}
+
+// A query that lists upgrade types by area ("... View_UpgradeTypes AS UpgradeTypes WHERE UpgradeTypes.AreaId = ...",
+// for the area tiles and for the types in an area): only the types of mods' parts. True with the new text in b.
+inline bool filter_types(const char* in, size_t n, std::string& b) {
+    static const char key[] = "UpgradeTypes WHERE UpgradeTypes.AreaId = ";
+    const char *p = in, *end = in + n;
+    int hits = 0;
+    while (const char* k = find(p, size_t(end - p), key)) {
+        const char* after_where = k + 13 + 6;   // past "UpgradeTypes " and "WHERE "
+        b.append(p, size_t(after_where - p));
+        b += "UpgradeTypes.PartEnum >= ";
+        addn(b, kModPartEnumMin);
+        b += " AND ";
+        p = after_where;
+        hits++;
+    }
+    if (!hits) return false;
+    b.append(p, size_t(end - p));
+    return true;
+}
+
+inline void* ui_query_hook(void* source, const char* sql, void* db) {
+    if (g_locked_garage && sql && lock_filter_now()) {
+        size_t len = cstr_len(sql, 0x40000);
+        std::string b;
+        if (len && find(sql, len, "View_UpgradeTypes") && filter_types(sql, len, b)) {
+            if (InterlockedDecrement(&g_lock_logs) >= 0) say("locked tune: the upgrade shop lists only mods' parts");
+            return g_real_ui_query ? g_real_ui_query(source, b.c_str(), db) : nullptr;   // it copies the text
+        }
+    }
+    return g_real_ui_query ? g_real_ui_query(source, sql, db) : nullptr;
+}
+
+// The shop's X "Tune car" (0xEBECF0, which fires the game's tune_menu event) opens Tune Setup without asking about the
+// lock: the game never lets a locked tune into the shop. While the locked car is in the shop it shows the game's own
+// "SETUP FILE LOCKED, remove the setup?" prompt instead: the prompt function (0xED07B0, called directly, not through the
+// hooked call, so no mod answers "not locked"), over the shop page (the page on screen: over the Upgrades page behind it
+// the game crashed), with the current car (0xCED510 then 0x2DCA30, as the Custom upgrade button gets it at 0xEC0855)
+// and nothing to do after it (empty callbacks). No keeps the shop as it is; Yes removes the tune the game's way (its
+// removal only uses the car, not the page), and the filter then ends by itself (lock_filter_now checks the lock each
+// time), so the shop lists every part and X opens Tune Setup as usual. Returns 1: the button was handled.
+const uintptr_t kRvaShopTune = 0x00EBECF0;
+const uintptr_t kRvaLockPrompt = 0x00ED07B0;
+typedef unsigned char (*ShopTuneFn)(void* page, void* arg);
+inline ShopTuneFn g_real_shop_tune;
+inline unsigned char shop_tune_hook(void* page, void* arg) {
+    if (page && g_locked_garage && lock_filter_now()) {
+        void* car_slot;
+        void* car = current_car_ref(&car_slot);
+        alignas(16) unsigned char on_remove[64] = {}, on_go[64] = {};   // empty callbacks
+        g_in_shop_prompt = true;
+        unsigned char shown = reinterpret_cast<GateFn>(g_game + kRvaLockPrompt)(page, car, nullptr, on_remove, on_go);
+        g_in_shop_prompt = false;
+        if (shown) {
+            if (InterlockedDecrement(&g_lock_logs) >= 0) say("locked tune: Tune car in the shop shows the game's locked setup prompt");
+            return 1;
+        }
+        g_locked_garage = 0;   // the tune isn't locked any more (removed): the shop is the game's again
+    }
+    return g_real_shop_tune ? g_real_shop_tune(page, arg) : 0;
+}
+
+// A call site that is the game's call, or one another mod has hooked already (still an E8 call, to its detour; the
+// platform chains hooks on the same call). Nitro System hooks the same two call sites.
+inline bool call_site_matches(uintptr_t rva, const unsigned char* expected, size_t n) {
+    return code_matches(rva, expected, n) || (g_game && mapped(g_game + rva, 5) && g_game[rva] == 0xE8);
+}
+
+inline void install_locked_tune_hooks() {
+    static const unsigned char gate_call[] = {0xE8, 0x28, 0xFF, 0x00, 0x00};   // call 0xED07B0
+    static const unsigned char test_call[] = {0xE8, 0x8E, 0x6F, 0x41, 0xFF};   // call 0x2E7780
+    static const unsigned char ui_query_head[] = {0x40, 0x57, 0x48, 0x83, 0xEC, 0x60, 0x48, 0xC7,
+                                                  0x44, 0x24, 0x20, 0xFE, 0xFF, 0xFF, 0xFF};
+    if (!g_api->hook_call || !call_site_matches(kRvaCustomGateCall, gate_call, sizeof gate_call) ||
+        !call_site_matches(kRvaLockTestCall, test_call, sizeof test_call) ||
+        !code_matches(kRvaUiQuery, ui_query_head, sizeof ui_query_head)) {
+        say("the locked tune prompt isn't the expected code: a locked tune still has to be removed to fit the kit");
+        return;
+    }
+    FH2Hook* hq = g_api->hook_function(g_mod, "menu data source query (locked tune: mods' parts only)", g_game + kRvaUiQuery,
+                                       reinterpret_cast<void*>(ui_query_hook), reinterpret_cast<void**>(&g_real_ui_query));
+    FH2Hook* hc = g_api->hook_call(g_mod, "Custom upgrade button (locked tune prompt)", g_game + kRvaCustomGateCall,
+                                   reinterpret_cast<void*>(gate_hook), reinterpret_cast<void**>(&g_real_gate));
+    FH2Hook* ht = g_api->hook_call(g_mod, "setup locked test (locked tune prompt)", g_game + kRvaLockTestCall,
+                                   reinterpret_cast<void*>(lock_test_hook), reinterpret_cast<void**>(&g_real_lock_test));
+    static const unsigned char shop_tune_head[] = {0x48, 0x89, 0x5C, 0x24, 0x08, 0x57, 0x48, 0x83, 0xEC, 0x40, 0x48, 0x8B, 0xD9};
+    FH2Hook* hx = code_matches(kRvaShopTune, shop_tune_head, sizeof shop_tune_head)
+                      ? g_api->hook_function(g_mod, "upgrade shop Tune car (locked tune: blocked)", g_game + kRvaShopTune,
+                                             reinterpret_cast<void*>(shop_tune_hook), reinterpret_cast<void**>(&g_real_shop_tune))
+                      : nullptr;
+    // the filter and the Tune car block first: without them the bypass would open every part and the tune
+    if (hq && hx && hc && ht && g_api->enable_hooks(g_mod, hq) && g_api->enable_hooks(g_mod, hx) &&
+        g_api->enable_hooks(g_mod, hc) && g_api->enable_hooks(g_mod, ht))
+        say("locked tunes: Custom upgrade offers the parts mods add (Underglow, NOS Kit); the game's own parts stay locked");
+    else
+        say("couldn't hook the locked tune prompt: a locked tune still has to be removed to fit the kit");
+}
+
 inline DWORD WINAPI install_worker(LPVOID) {
     g_game = static_cast<unsigned char*>(g_api->wait_for_code(0xFFFFFFFFu));
     if (!g_game) {
@@ -986,6 +1179,7 @@ inline DWORD WINAPI install_worker(LPVOID) {
     }
     g_hooked = 1;
     say("Underglow Kit in the garage: Upgrades > Custom upgrade > Aero and Appearance > Underglow Kit");
+    install_locked_tune_hooks();
     return 0;
 }
 
